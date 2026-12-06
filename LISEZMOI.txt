@@ -1,0 +1,11 @@
+CARNET DE GUITARE - version à installer sur l'iPad
+
+Ce dossier contient l'application complète. Pour l'installer :
+1. Mets ce dossier en ligne sur un hébergement gratuit (Netlify Drop ou GitHub Pages).
+2. Ouvre l'adresse obtenue dans Safari sur l'iPad.
+3. Touche le bouton Partager, puis « Sur l'écran d'accueil ».
+L'icône apparaît sur ton écran d'accueil ; l'app s'ouvre en plein écran et marche même sans connexion.
+
+Pour retrouver tes fiches : dans la version Claude, Réglages > Mon carnet > Exporter,
+puis dans l'app installée, Réglages > Restaurer > Choisir un fichier.
+Pense à exporter ton carnet régulièrement depuis l'app installée.
