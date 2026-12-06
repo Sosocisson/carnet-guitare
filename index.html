@@ -920,6 +920,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-ce-top],[d
   if(t.dataset.tset!==undefined){tunCfg().set=+t.dataset.tset;TU.lock=-1;TU.hist=[];savePrefs();rerender();return}
   if(t.dataset.tstr!==undefined){const i=+t.dataset.tstr,c=tunCfg();if(c.ref){const a=ac();if(a){pluck(midiHz(TUN[c.inst].sets[c.set][1][i]),a.currentTime+.01,.22);TU.mute=performance.now()+1900;TU.hist=[]}}TU.lock=TU.lock===i?-1:i;rerender();return}
   if(id==='tmic'){if(TU.on){tunerStop();rerender()}else tunerStart();return}
+  if(id==='traw'){const c=tunCfg();c.raw=!c.raw;savePrefs();if(TU.on)tunerStop();rerender();toast(c.raw?'Micro brut : réactive le micro pour essayer':'Micro standard : réactive le micro');return}
   if(id==='tref'){const c=tunCfg();c.ref=!c.ref;savePrefs();rerender();return}
   if(id==='ta-'||id==='ta+'){const c=tunCfg();c.a4=Math.max(430,Math.min(450,c.a4+(id==='ta+'?1:-1)));savePrefs();rerender();return}
   if(t.dataset.ceTop!==undefined){const i=+t.dataset.ceTop;CE.f[i]=CE.f[i]===0?-1:0;ceModal();return}
@@ -1152,43 +1153,46 @@ function viewTuner(){const t=tunCfg(),I=TUN[t.inst],S=I.sets[t.set][1];
     <path id="tzone" d="M${150-132*Math.sin(Math.PI/30)} ${160-132*Math.cos(Math.PI/30)} A132 132 0 0 1 ${150+132*Math.sin(Math.PI/30)} ${160-132*Math.cos(Math.PI/30)}" fill="none" stroke="var(--tok)" stroke-opacity=".35" stroke-width="22"/>${ticks}
     <text x="${150-100*Math.sin(Math.PI/3)}" y="${160-100*Math.cos(Math.PI/3)+16}" font-size="13" fill="currentColor" opacity=".6" text-anchor="middle">♭</text><text x="${150+100*Math.sin(Math.PI/3)}" y="${160-100*Math.cos(Math.PI/3)+16}" font-size="13" fill="currentColor" opacity=".6" text-anchor="middle">♯</text>
     <g id="tneedle" style="transform:rotate(0deg);transform-origin:150px 160px"><line x1="150" y1="160" x2="150" y2="34" stroke="var(--tcol,var(--mute))" stroke-width="4" stroke-linecap="round"/></g><circle cx="150" cy="160" r="9" fill="var(--tcol,var(--mute))"/></svg>
-   <div class="tread"><div class="tnote" id="tnote">${TU.on?'…':'–'}</div><div class="tsub" id="tsub">${TU.on?'Joue une corde à vide':'Touche « Activer le micro » pour commencer'}</div><div class="thint" id="thint">&nbsp;</div></div>
+   <div class="tread"><div class="tnote" id="tnote">${TU.on?'…':'–'}</div><div class="tsub" id="tsub">${TU.on?'Joue une corde à vide':'Touche « Activer le micro » pour commencer'}</div><div class="thint" id="thint">&nbsp;</div><div style="height:6px;border-radius:3px;background:var(--fill);margin:10px auto 0;max-width:260px;overflow:hidden" aria-hidden="true"><i id="tlvl" style="display:block;height:100%;width:0;background:var(--tok);transition:width .08s"></i></div></div>
    <div class="tgo"><button class="btn ${TU.on?'':'pri'}" id="tmic">${TU.on?'❚❚ Couper le micro':'🎤 Activer le micro'}</button></div>
   </div>
   <h2 class="rsec" style="margin-top:22px">Cordes <small style="font-weight:500;color:var(--mute);font-size:14px">${TU.lock<0?'· la corde est trouvée toute seule':'· corde choisie : touche-la encore pour revenir en automatique'}</small></h2>
   <div class="tstr" style="--n:${S.length}">${S.map((m,i)=>`<button class="tsb ${TU.lock===i?'lock':''} ${TU.ok[t.inst+t.set+'-'+i]?'ok':''}" data-tstr="${i}" id="ts-${i}"><b>${tnFr(m)}</b><small>${tnName(m)}</small><i>${S.length-i}</i></button>`).join('')}</div>
-  <div class="bar" style="margin-top:18px"><button class="chip ${t.ref?'on':''}" id="tref">${t.ref?'✓ ':''}Jouer la note quand je touche une corde</button>
+  <div class="bar" style="margin-top:18px"><button class="chip ${t.ref?'on':''}" id="tref">${t.ref?'✓ ':''}Jouer la note quand je touche une corde</button><button class="chip ${t.raw?'on':''}" id="traw">${t.raw?'✓ ':''}Micro brut (essai)</button>
    <div class="grp"><span style="padding:0 8px">La =</span><button class="btn" id="ta-">−</button><output>${t.a4} Hz</output><button class="btn" id="ta+">+</button></div></div>
   <p class="sample">Pose l'iPad près de la guitare, joue une corde à la fois et laisse-la sonner. L'aiguille au centre et la note en vert : la corde est juste. Le micro reste sur l'iPad, rien n'est enregistré.</p>
   </div></section>`}
-async function tunerStart(){if(TU.on)return;const a=ac();if(!a){toast('Audio indisponible sur cet appareil');return}
+async function tunerStart(){if(TU.on)return;try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}const a=ac();if(!a){toast('Audio indisponible sur cet appareil');return}
   if(!navigator.mediaDevices?.getUserMedia){toast('Le micro n\'est pas accessible ici : ouvre l\'app installée (en https)');return}
-  try{try{TU.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
+  try{try{TU.stream=await navigator.mediaDevices.getUserMedia(tunCfg().raw?{audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}}:{audio:true})}
     catch(e0){if(e0&&e0.name==='NotAllowedError')throw e0;TU.stream=await navigator.mediaDevices.getUserMedia({audio:true})}}
   catch(e){toast(e&&e.name==='NotAllowedError'?'Micro refusé : autorise-le dans Réglages > Safari > Micro':'Impossible d\'ouvrir le micro');return}
   if(a.state==='suspended')try{await a.resume()}catch(e){}
   TU.src=a.createMediaStreamSource(TU.stream);TU.an=a.createAnalyser();TU.an.fftSize=4096;TU.buf=new Float32Array(TU.an.fftSize);TU.src.connect(TU.an);TU.z=a.createGain();TU.z.gain.value=0;TU.an.connect(TU.z);TU.z.connect(a.destination);
   TU.on=true;TU.hist=[];TU.last=0;if(route==='accordeur')rerender();TU.raf=requestAnimationFrame(tunerLoop)}
 function tunerStop(){if(!TU.on&&!TU.stream)return;cancelAnimationFrame(TU.raf);try{TU.src&&TU.src.disconnect()}catch(e){}try{TU.z&&TU.z.disconnect()}catch(e){}TU.stream&&TU.stream.getTracks().forEach(t=>t.stop());Object.assign(TU,{on:false,stream:null,src:null,an:null})}
-function yin(b,sr){const W=2048,tmin=Math.floor(sr/1100),tmax=Math.min(Math.floor(sr/65),b.length-W);const d=new Float32Array(tmax+2);let run=0;d[0]=1;
-  for(let t=1;t<=tmax+1;t++){let s=0;for(let i=0;i<W;i++){const x=b[i]-b[i+t];s+=x*x}run+=s;d[t]=run?s*t/run:1}
-  let tau=-1;for(let t=tmin;t<=tmax;t++){if(d[t]<.12){while(t+1<=tmax&&d[t+1]<d[t])t++;tau=t;break}}
-  if(tau<0){let m=1;for(let t=tmin;t<=tmax;t++)if(d[t]<m){m=d[t];tau=t}if(m>.25)return -1}
+function yin(b,sr){const W=2048,tmin=Math.floor(sr/1100),tmax=Math.min(Math.floor(sr/68),b.length-W-2);const o=b.length-(W+tmax+2);const d=new Float32Array(tmax+2);let run=0;d[0]=1;
+  for(let t=1;t<=tmax+1;t++){let s=0;for(let i=0;i<W;i++){const x=b[o+i]-b[o+i+t];s+=x*x}run+=s;d[t]=run?s*t/run:1}
+  let tau=-1;for(let t=tmin;t<=tmax;t++){if(d[t]<.25){while(t+1<=tmax&&d[t+1]<d[t])t++;tau=t;break}}
+  if(tau<0){let m=1;for(let t=tmin;t<=tmax;t++)if(d[t]<m){m=d[t];tau=t}if(m>.55)return -1}
   const a=d[tau-1],c=d[tau],e=d[tau+1],den=a-2*c+e;const sh=den?(a-e)/(2*den):0;return sr/(tau+(Math.abs(sh)<1?sh:0))}
 function tunerLoop(){if(!TU.on)return;TU.raf=requestAnimationFrame(tunerLoop);if((TU.fr=(TU.fr+1)%2))return;if(route!=='accordeur')return;
   TU.an.getFloatTimeDomainData(TU.buf);let r=0;for(let i=0;i<TU.buf.length;i++)r+=TU.buf[i]*TU.buf[i];r=Math.sqrt(r/TU.buf.length);const now=performance.now();
   if(AC.state!=='running')try{AC.resume()}catch(e){}
-  let f=-1;if(r>.0012&&now>TU.mute)f=yin(TU.buf,AC.sampleRate);
+  if(!TU.nf)TU.nf=.0006;if(r<TU.nf)TU.nf=TU.nf*.5+r*.5;else if(!TU.last)TU.nf+=(r-TU.nf)*.01;TU.nf=Math.max(TU.nf,.00005);
+  const lv=$('#tlvl');if(lv)lv.style.width=Math.min(100,Math.max(0,(Math.log10(r+1e-6)+4)/3*100))+'%';
+  let f=-1;if(r>Math.max(.00008,TU.nf*1.4)&&now>TU.mute)f=yin(TU.buf,AC.sampleRate);
   if(f>0){const h=TU.hist;if(h.length){const md=[...h].sort((x,y)=>x-y)[h.length>>1];if(Math.abs(12*Math.log2(f/md))>.7)h.length=0}h.push(f);if(h.length>7)h.shift();TU.last=now;
     tunerShow([...h].sort((x,y)=>x-y)[h.length>>1])}
-  else if(TU.last&&now-TU.last>1400){TU.last=0;TU.hist=[];tunerShow(0)}
-  else if(!TU.last&&now>TU.mute){const sb=$('#tsub');if(sb)sb.textContent=AC.state!=='running'?'Audio en pause : coupe le micro puis réactive-le':r<.0003?'Je n’entends rien : rapproche l’iPad de la guitare':'Je t’entends : joue une seule corde et laisse-la sonner'}}
+  else if(TU.last&&now-TU.last>2500){TU.last=0;TU.hist=[];tunerShow(0)}
+  else if(!TU.last&&now>TU.mute){const sb=$('#tsub');if(sb)sb.textContent=AC.state!=='running'?'Audio en pause : coupe le micro puis réactive-le':r<.00008?'Je n’entends rien : rapproche l’iPad de la guitare':'Je t’entends : joue une seule corde et laisse-la sonner'}}
 function tunerShow(f){const nt=$('#tnote'),sub=$('#tsub'),hint=$('#thint'),nd=$('#tneedle'),pan=$('.tpanel');if(!nt)return;
   document.querySelectorAll('.tsb.hit').forEach(x=>x.classList.remove('hit'));
   if(!f){nt.textContent='…';sub.textContent='Joue une corde à vide';hint.innerHTML='&nbsp;';nd.style.transform='rotate(0deg)';pan.style.removeProperty('--tcol');pan.classList.remove('good');TU.okT=0;return}
   const t=tunCfg(),S=TUN[t.inst].sets[t.set][1];const m=69+12*Math.log2(f/t.a4);let i=TU.lock;
-  if(i<0){let best=1e9;S.forEach((s,k)=>{const d=Math.abs(m-s);if(d<best){best=d;i=k}});if(best>2.5)i=-1}
-  let target=i>=0?S[i]:Math.round(m);let c=(m-target)*100;
+  const fd=(x,y)=>((x-y+6)%12+12)%12-6;
+  if(i<0){let best=1e9,bs=1e9;S.forEach((s,k)=>{const d=Math.abs(fd(m,s));const sc=d+Math.abs(m-s)*.002;if(sc<bs){bs=sc;best=d;i=k}});if(best>3)i=-1}
+  let target=i>=0?S[i]:Math.round(m);let c=(i>=0?fd(m,target):m-target)*100;
   nt.innerHTML=`${tnFr(target)}<small>${tnName(target)}</small>`;sub.textContent=f.toFixed(1)+' Hz · '+(c>0?'+':'')+Math.round(c)+' cents';
   const cc=Math.max(-50,Math.min(50,c));nd.style.transform=`rotate(${cc/50*60}deg)`;
   const ac_=Math.abs(c);pan.style.setProperty('--tcol',ac_<5?'var(--tok)':ac_<15?'var(--tmid)':'var(--tbad)');pan.classList.toggle('good',ac_<5);
