@@ -69,6 +69,7 @@ button{cursor:pointer}
   <a class="nv" href="#chansons" id="n-ch"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span class="tx">Chansons</span></a>
   <a class="nv" href="#accords" id="n-ac"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 8h16M9 3v18M15 3v18"/></svg><span class="tx">Accords</span></a>
   <a class="nv" href="#rythmiques" id="n-ry"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4v12M6 16l-3-3M6 16l3-3M18 20V8M18 8l-3 3M18 8l3 3M12 4v16"/></svg><span class="tx">Rythmiques</span></a>
+  <a class="nv" href="#accordeur" id="n-tu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2v8a3 3 0 0 0 6 0V2"/><path d="M12 13v9"/></svg><span class="tx">Accordeur</span></a>
   <div class="grow"></div>
   <button class="nv metb" id="metopen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8l-3-17h-2z"/><path d="M12 14l5-7"/></svg><span class="tx">Métronome</span><span class="mdot"></span></button>
   <button class="nv" id="prefs"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="tx">Réglages</span></button>
@@ -274,6 +275,27 @@ body.stage #app{margin-left:0}
 .mrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mrow select,.mrow .btn{width:100%;justify-content:center;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:16px;padding:0 8px}
 .mlab{display:flex;justify-content:space-between;font-size:14px;font-weight:600}
 .metp .go{min-height:52px;justify-content:center;font-size:18px}
+</style>
+<style>
+.tun{--tok:light-dark(#2f9e44,#51cf66);--tmid:light-dark(#e8590c,#ff922b);--tbad:light-dark(#e03131,#ff6b6b)}
+.tpanel{margin-top:18px;background:var(--panel);border-radius:22px;box-shadow:0 1px 2px rgba(0,0,0,.05);padding:18px 18px 22px;display:grid;justify-items:center;gap:6px;transition:box-shadow .2s}
+.tpanel.good{box-shadow:0 0 0 3px color-mix(in srgb,var(--tok) 45%,transparent)}
+.tgauge{width:min(100%,460px);height:auto;color:var(--ink)}
+#tneedle{transition:transform .12s ease-out}
+.tread{text-align:center;margin-top:-8px}
+.tnote{font-size:clamp(56px,10vw,84px);font-weight:700;line-height:1;color:var(--tcol,var(--head));letter-spacing:-.03em;transition:color .15s}
+.tnote small{font-size:.32em;font-weight:600;color:var(--mute);margin-left:.3em;letter-spacing:0}
+.tsub{color:var(--mute);font-variant-numeric:tabular-nums;margin-top:6px}
+.thint{font-weight:600;color:var(--tcol,var(--ink));min-height:1.5em;margin-top:2px}
+.tgo{margin-top:10px}
+.tstr{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px;margin-top:12px}
+.tsb{position:relative;display:grid;justify-items:center;gap:2px;padding:12px 4px 10px;border-radius:16px;border:2px solid transparent;background:var(--panel);box-shadow:0 1px 2px rgba(0,0,0,.05);color:var(--head)}
+.tsb b{font-size:clamp(17px,2.6vw,22px)}.tsb small{color:var(--mute);font-size:13px}
+.tsb i{position:absolute;top:6px;left:9px;font-style:normal;font-size:11px;color:var(--mute)}
+.tsb.hit{border-color:color-mix(in srgb,var(--acc) 55%,transparent)}
+.tsb.lock{background:var(--accbg);border-color:var(--acc);color:var(--acc)}
+.tsb.ok::after{content:'✓';position:absolute;top:5px;right:9px;font-size:14px;font-weight:800;color:var(--tok)}
+@media(max-width:480px){.tstr{gap:5px}.tsb{padding:10px 2px 8px}.tsb small{font-size:11px}}
 </style>
 <main id="app"></main>
 <script src="pdfsong.js"></script>
@@ -609,8 +631,8 @@ let filt={q:'',st:'',sel:false,pick:[]},acf={q:'all',sharp:false};
 function viewList(){const q=filt.q.toLowerCase();
   const list=songs.filter(s=>(!filt.st||s.status===filt.st)&&(!q||(s.title+' '+s.artist).toLowerCase().includes(q)));
   return `<section class="band"><div class="wrap">
-  <div class="hd"><h1>Mes chansons</h1><div class="bar" style="margin:0"><a class="btn pri" href="#nouvelle">+ Nouvelle</a><label class="btn" for="pdfin">Importer mon PDF</label><input type="file" id="pdfin" accept="application/pdf,.pdf" hidden><button class="btn" id="impweb">Coller depuis internet</button><button class="btn ${filt.sel?'on':''}" id="selmode">${filt.sel?'Terminer':'Sélectionner'}</button></div></div>
-  ${filt.sel?`<div class="selbar"><span>${filt.pick.length} sélectionnée${filt.pick.length>1?'s':''}</span><button class="btn" id="selall">Tout sélectionner</button><button class="btn danger" id="seldel" ${filt.pick.length?'':'disabled'}>Supprimer</button></div>`:''}
+  <div class="hd"><h1>Mes chansons</h1><div class="bar" style="margin:0"><a class="btn pri" href="#nouvelle">+ Nouvelle</a><label class="btn" for="pdfin">Importer mon PDF</label><input type="file" id="pdfin" accept="application/pdf,.pdf" hidden><button class="btn" id="impweb">Coller depuis internet</button><button class="btn" id="receive">Recevoir</button><button class="btn ${filt.sel?'on':''}" id="selmode">${filt.sel?'Terminer':'Sélectionner'}</button></div></div>
+  ${filt.sel?`<div class="selbar"><span>${filt.pick.length} sélectionnée${filt.pick.length>1?'s':''}</span><button class="btn" id="selall">Tout sélectionner</button><button class="btn" id="selshare" ${filt.pick.length?'':'disabled'}>Partager</button><button class="btn danger" id="seldel" ${filt.pick.length?'':'disabled'}>Supprimer</button></div>`:''}
   <div class="bar"><input type="search" id="q" placeholder="Chercher un titre ou un artiste" value="${esc(filt.q)}">
   ${[['','Toutes'],...Object.entries(STAT)].map(([k,v])=>`<button class="chip ${filt.st===k?'on':''}" data-st="${k}">${v}</button>`).join('')}</div>
   <div class="cards">${list.map(s=>`<a class="song ${filt.sel?'pickable':''} ${filt.pick.includes(s.id)?'picked':''}" ${filt.sel?`data-pick="${esc(s.id)}" role="checkbox" aria-checked="${filt.pick.includes(s.id)}"`:`href="#s-${esc(s.id)}"`}>${filt.sel?'<span class="ck"></span>':''}<h3>${esc(s.title)}</h3><div class="by">${esc(s.artist)}</div>
@@ -636,7 +658,7 @@ function viewSong(s){const sound=s.capo?tr(s.key||s.chords[0]||'C',s.capo):'';
     <div class="capobox">${s.capo?`<div class="capotag">Capodastre case ${s.capo}<small>formes en ${esc(s.key||'?')}, ça sonne en ${esc(sound)}</small></div>`:'<span class="pill">Sans capodastre</span>'}
     <span class="pill">${s.bpm} BPM · ${esc(s.sig)}</span>${s.key?`<span class="pill">Tonalité ${esc(tr(s.key,vs.t))}</span>`:''}<span class="pill">${DIFF[s.diff]||''}</span>
     <select id="vst" class="pill st-${s.status}" style="min-height:32px" aria-label="Statut">${Object.entries(STAT).map(([k,v])=>`<option value="${k}" ${k===s.status?'selected':''}>${v}</option>`).join('')}</select></div></div>
-    <div class="hideonstage" style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href="#e-${esc(s.id)}">Modifier</a><button class="btn" id="print">Imprimer (PDF)</button><button class="btn" id="played">J'ai joué aujourd'hui</button><button class="btn" id="sdel">Supprimer</button></div></div>
+    <div class="hideonstage" style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href="#e-${esc(s.id)}">Modifier</a><button class="btn pri" id="share">Partager</button><button class="btn" id="print">Imprimer (PDF)</button><button class="btn" id="played">J'ai joué aujourd'hui</button><button class="btn" id="sdel">Supprimer</button></div></div>
     <div class="wrap hint hideonstage" id="plinfo">${s.played?`Jouée ${s.played} fois${s.last?' · dernière fois le '+fdate(s.last):''}`:'Pas encore jouée'}</div></section>
   <div class="tools"><div class="in tl">
     <div class="grp"><button class="btn pri" id="full" data-full style="min-height:38px">${P.id==='full'?'❚❚ Arrêter':vs.view==='tab'?'▶ Jouer la tablature':'▶ Jouer le morceau'}</button><select id="bpc" aria-label="Durée de chaque accord" style="border:0;background:transparent;min-height:38px;font-size:15px;padding:0 6px">${[['auto','Durée auto'],['1','1 mesure / accord'],['2','2 mesures / accord']].map(([k,v])=>`<option value="${k}" ${String(vs.bpc||'auto')===k?'selected':''}>${v}</option>`).join('')}</select></div>
@@ -811,21 +833,21 @@ function parseImport(raw){const d={};let txt=raw.replace(/\r/g,'').replace(/\[\/
 
 /* ---------- routeur ---------- */
 let route='';
-function render(){const h=location.hash.slice(1)||'chansons';route=h;stopAll();$('#n-ch').classList.toggle('cur',h==='chansons'||h.startsWith('s-'));$('#n-ac').classList.toggle('cur',h==='accords');$('#n-ry').classList.toggle('cur',h==='rythmiques');
-  let html;if(h==='accords')html=viewChords();else if(h==='rythmiques')html=viewRhythms();
+function render(){const h=location.hash.slice(1)||'chansons';if(h.startsWith('partage=')){history.replaceState(null,'','#chansons');render();receiveCode(h.slice(8));return}route=h;stopAll();$('#n-ch').classList.toggle('cur',h==='chansons'||h.startsWith('s-'));$('#n-ac').classList.toggle('cur',h==='accords');$('#n-ry').classList.toggle('cur',h==='rythmiques');$('#n-tu').classList.toggle('cur',h==='accordeur');
+  let html;if(h==='accordeur')html=viewTuner();else if(h==='accords')html=viewChords();else if(h==='rythmiques')html=viewRhythms();
   else if(h==='nouvelle'||h.startsWith('e-')){const s=songs.find(x=>'e-'+x.id===h);if(!draft||draft._h!==h)draft=s?{...JSON.parse(JSON.stringify(s)),_h:h}:{_h:h,isNew:true,id:'s'+Date.now().toString(36),title:'',artist:'',capo:0,key:'',bpm:90,sig:'4/4',status:'apprendre',diff:1,chords:[],strum:'D-DU-UDU',lyrics:'',tab:'',tabImg:'',notes:'',link:'',played:0,last:''};html=viewEdit()}
   else if(h.startsWith('s-')){const s=songs.find(x=>'s-'+x.id===h);if(!s){location.hash='chansons';return}if(vs.id!==s.id){vs={...vs,id:s.id,t:0,ch:'',pct:1,view:'lyr'}}if(vs.view==='tab'&&!(s.tab||s.tabImg))vs.view='lyr';html=viewSong(s)}
   else html=viewList();
   if(!h.startsWith('e-')&&h!=='nouvelle')draft=null;
   $('#app').innerHTML=html}
-function rerender(){const y=scrollY;const a=document.activeElement?.id;$('#app').innerHTML=route==='accords'?viewChords():route==='rythmiques'?viewRhythms():route.startsWith('s-')?viewSong(cur()):route.startsWith('e-')||route==='nouvelle'?viewEdit():viewList();scrollTo(0,y);if(a&&document.getElementById(a)&&a!=='f-lyr')document.getElementById(a).focus()}
+function rerender(){const y=scrollY;const a=document.activeElement?.id;$('#app').innerHTML=route==='accordeur'?viewTuner():route==='accords'?viewChords():route==='rythmiques'?viewRhythms():route.startsWith('s-')?viewSong(cur()):route.startsWith('e-')||route==='nouvelle'?viewEdit():viewList();scrollTo(0,y);if(a&&document.getElementById(a)&&a!=='f-lyr')document.getElementById(a).focus()}
 const cur=()=>songs.find(s=>'s-'+s.id===route);
 addEventListener('hashchange',()=>{document.body.classList.remove('stage');render();scrollTo(0,0)});
 
 /* ---------- lecteurs ---------- */
 let raf=null;const P={timer:null,id:''};
 function stopPlay(){clearInterval(P.timer);P.timer=null;P.id='';vs.play=false;const np=$('#nowp');if(np)np.hidden=true;document.querySelectorAll('#lyrics .live,.dchip.live').forEach(x=>x.classList.remove('live'));document.querySelectorAll('.tcur').forEach(x=>x.remove());document.querySelectorAll('[data-full]').forEach(b=>b.textContent=vs.view==='tab'?'▶ Jouer la tablature':'▶ Jouer le morceau');document.querySelectorAll('.slot.now').forEach(x=>x.classList.remove('now'));document.querySelectorAll('[data-rp]').forEach(b=>{b.textContent='▶ Écouter';b.classList.remove('on')})}
-function stopAll(){stopPlay();cancelAnimationFrame(raf);vs.scroll=false;if(TR){clearInterval(TR.iv);TR=null}}
+function stopAll(){stopPlay();if(route!=='accordeur')tunerStop();cancelAnimationFrame(raf);vs.scroll=false;if(TR){clearInterval(TR.iv);TR=null}}
 function playPattern(o){stopPlay();const n=nSlots(o.sig,o.p),sl=padP(o.sig,o.p);const spb=o.sig==='6/8'?3:n===16?4:2;const dt=60000/o.bpm/spb;let i=0,ci=o.start||0;ac();P.id=o.id;
   const tick=()=>{document.querySelectorAll(o.sel+' .slot'+(o.id==='song'?',#dock .slot':'')).forEach(e=>e.classList.toggle('now',+e.dataset.i===i));
     if(!MET.on&&i%spb===0)tone(i===0?2:0,undefined,.7);const c=sl[i];if(c!=='-')strum(o.chords[ci],c,o.capo);
@@ -866,6 +888,7 @@ document.addEventListener('input',e=>{const id=e.target.id;
   if(draft){const map={'f-rn':'rhythmNote','f-title':'title','f-artist':'artist','f-key':'key','f-bpm':'bpm','f-lyr':'lyrics','f-tab':'tab','f-notes':'notes','f-link':'link','f-capo':'capo','f-status':'status','f-diff':'diff'};
     if(map[id])draft[map[id]]=e.target.value;if(id==='f-lyr')$('#prev').innerHTML=lyricsHTML(draft.lyrics,0)}});
 document.addEventListener('change',e=>{const id=e.target.id;
+  if(id==='shin'){const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{showReceived(JSON.parse(t))}catch(er){toast('Ce fichier n\'est pas une chanson du carnet')}});return}
   if(id==='vst'){cur().status=e.target.value;save(cur());rerender()}
   if(id==='ta'||id==='tb'){vs[id]=e.target.value;const s=cur();const r=$('#trec');if(r)r.textContent='Record : '+(((s.practice||{})[(vs.ta||s.chords[0])+'-'+(vs.tb||s.chords[1])])||0)}
   if(id==='pdfin'){const f=e.target.files[0];e.target.value='';if(f)importPdf(f)}
@@ -888,6 +911,17 @@ document.addEventListener('change',e=>{const id=e.target.id;
   if(id==='f-img'){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1400/im.width);const c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);draft.tabImg=c.toDataURL('image/jpeg',.8);rerender()};im.src=r.result};r.readAsDataURL(f)}});
 function insertAt(ta,txt){const a=ta.selectionStart,b=ta.selectionEnd;ta.value=ta.value.slice(0,a)+txt+ta.value.slice(b);ta.focus();ta.setSelectionRange(a+txt.length,a+txt.length);ta.dispatchEvent(new Event('input',{bubbles:true}))}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-ce-top],[data-ce-cell],[data-pick],button,[data-c],.cc,#timg,[data-close],.ov');if(!t)return;const id=t.id;const s=route.startsWith('s-')?cur():null;
+  if(id==='share'&&s){openShare([s]);return}
+  if(id==='selshare'){openShare(songs.filter(x=>filt.pick.includes(x.id)));return}
+  if(id==='shsend'){shareSend();return}if(id==='shcopy'){shareCopy();return}if(id==='shfile'){shareFile();return}
+  if(id==='shadd'){addReceived();return}if(id==='receive'){openReceive();return}
+  if(id==='shopen'){const v=$('#shpaste').value;if(!/partage=|^[zj][A-Za-z0-9_\-]{10,}$/.test(v.trim())){toast('Ce n\'est pas un lien de partage du carnet');return}receiveCode(v);return}
+  if(t.dataset.tinst){tunCfg().inst=t.dataset.tinst;PREF.tun.set=0;TU.lock=-1;TU.hist=[];savePrefs();rerender();return}
+  if(t.dataset.tset!==undefined){tunCfg().set=+t.dataset.tset;TU.lock=-1;TU.hist=[];savePrefs();rerender();return}
+  if(t.dataset.tstr!==undefined){const i=+t.dataset.tstr,c=tunCfg();if(c.ref){const a=ac();if(a){pluck(midiHz(TUN[c.inst].sets[c.set][1][i]),a.currentTime+.01,.22);TU.mute=performance.now()+1900;TU.hist=[]}}TU.lock=TU.lock===i?-1:i;rerender();return}
+  if(id==='tmic'){if(TU.on){tunerStop();rerender()}else tunerStart();return}
+  if(id==='tref'){const c=tunCfg();c.ref=!c.ref;savePrefs();rerender();return}
+  if(id==='ta-'||id==='ta+'){const c=tunCfg();c.a4=Math.max(430,Math.min(450,c.a4+(id==='ta+'?1:-1)));savePrefs();rerender();return}
   if(t.dataset.ceTop!==undefined){const i=+t.dataset.ceTop;CE.f[i]=CE.f[i]===0?-1:0;ceModal();return}
   if(t.dataset.ceCell!==undefined){const [i,j]=t.dataset.ceCell.split(',').map(Number);const v=CE.base+j;CE.f[i]=CE.f[i]===v?0:v;ceModal();return}
   if(t.dataset.pick!==undefined){e.preventDefault();const k=t.dataset.pick;filt.pick=filt.pick.includes(k)?filt.pick.filter(x=>x!==k):[...filt.pick,k];rerender();return}
@@ -1057,6 +1091,109 @@ async function printSong(s){toast('Préparation du PDF…');try{await loadScript
   const name=(latin(s.title).replace(/[^A-Za-z0-9 _-]/g,'').trim()||'partition')+'.pdf';const r=await dl(name,doc.output('arraybuffer'));
   if(r==='ok')toast('PDF prêt : ouvre-le puis touche Imprimer');else if(r==='none')toast('Le PDF ne peut pas être enregistré dans cette vue');}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.(ai|site|com)|claudeusercontent|anthropic/.test(location.hostname)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+/* ---------- partage ---------- */
+const SH={url:'',file:null,list:[],got:null};
+const b64u=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const ub64u=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
+async function zpipe(u8,mode){const cs=mode==='c'?new CompressionStream('deflate-raw'):new DecompressionStream('deflate-raw');return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(cs)).arrayBuffer())}
+function sharePayload(list,img){const c={};list.forEach(s=>(s.chords||[]).forEach(n=>{if(MY.chords[n])c[n]=MY.chords[n]}));
+  return {v:1,from:'carnet-guitare',songs:list.map(s=>{const o={};['title','artist','capo','key','bpm','sig','diff','chords','strum','rhythmNote','lyrics','tab','notes','link'].forEach(k=>{if(s[k]!==undefined&&s[k]!=='')o[k]=s[k]});if(img&&s.tabImg)o.tabImg=s.tabImg;return o}),chords:c}}
+async function packShare(list){const raw=new TextEncoder().encode(JSON.stringify(sharePayload(list,false)));
+  if(window.CompressionStream)try{return 'z'+b64u(await zpipe(raw,'c'))}catch(e){}return 'j'+b64u(raw)}
+async function unpackShare(code){code=decodeURIComponent(String(code).trim());const m=/partage=([A-Za-z0-9_\-]+)/.exec(code);if(m)code=m[1];
+  const k=code[0],u=ub64u(code.slice(1));const raw=k==='z'?await zpipe(u,'d'):u;return JSON.parse(new TextDecoder().decode(raw))}
+const shareBase=()=>location.href.split('#')[0];
+async function openShare(list){if(!list.length)return;SH.list=list;SH.url='';const one=list.length===1;
+  modal(`<h2>Partager ${one?'« '+esc(list[0].title)+' »':list.length+' chansons'}</h2><p class="hint">La personne reçoit un lien : en le touchant, elle voit ${one?'la chanson':'les chansons'} et peut ${one?"l'":'les '}ajouter à son propre carnet. Paroles, accords, rythmique, tablature et notes sont inclus${MY&&list.some(s=>(s.chords||[]).some(n=>MY.chords[n]))?', ainsi que tes accords perso utilisés':''}.</p>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="btn pri" id="shsend" disabled>Préparation…</button><button class="btn" id="shcopy" disabled>Copier le lien</button><button class="btn" id="shfile">Envoyer en fichier</button></div>
+   <p class="hint" id="shnote" style="margin-top:12px">${list.some(s=>s.tabImg)?'La photo de tablature est trop lourde pour un lien : elle n\'est envoyée qu\'avec « Envoyer en fichier ». ':''}</p>`);
+  try{const code=await packShare(list);SH.url=shareBase()+'#partage='+code;const b=$('#shsend'),c=$('#shcopy');if(!b)return;b.disabled=false;c.disabled=false;b.textContent=navigator.share?'Envoyer le lien':'Copier le lien';if(!navigator.share)c.hidden=true;
+    const n=$('#shnote');if(!/^https?:/.test(location.protocol))n.textContent+='Le lien ne marche que depuis l\'app mise en ligne ; d\'ici, préfère « Envoyer en fichier ».';else if(SH.url.length>12000)n.textContent+='Ce lien est très long ; si la messagerie le coupe, utilise « Envoyer en fichier ».'}
+  catch(e){toast('Impossible de préparer le lien')}}
+async function shareCopy(){try{await navigator.clipboard.writeText(SH.url);toast('Lien copié : colle-le dans un message')}catch(e){modal(`<h2>Copier le lien</h2><p class="hint">Sélectionne le texte puis copie-le.</p><div class="f"><textarea readonly style="min-height:140px">${esc(SH.url)}</textarea></div>`)}}
+function shareSend(){if(!SH.url)return;const t=SH.list.length===1?`Je te partage « ${SH.list[0].title} » de mon Carnet de guitare 🎸`:`Je te partage ${SH.list.length} chansons de mon Carnet de guitare 🎸`;
+  if(navigator.share)navigator.share({title:'Carnet de guitare',text:t,url:SH.url}).then(()=>closeModal()).catch(()=>{});else shareCopy()}
+function shareFile(){const data=JSON.stringify(sharePayload(SH.list,true));const nm=(SH.list.length===1?latin(SH.list[0].title).replace(/[^A-Za-z0-9 _-]/g,'').trim()||'chanson':'chansons')+'.carnet.json';
+  const f=new File([data],nm,{type:'application/json'});
+  if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:nm}).then(()=>closeModal()).catch(()=>{});
+  else dl(nm,new TextEncoder().encode(data).buffer).then(r=>{if(r==='ok')toast('Fichier prêt : envoie-le à ton contact')})}
+function showReceived(d){if(!d||!Array.isArray(d.songs)||!d.songs.length){toast('Ce lien de partage est illisible');return}SH.got=d;
+  const has=s=>songs.some(x=>(x.title||'').trim().toLowerCase()===(s.title||'').trim().toLowerCase()&&(x.artist||'').trim().toLowerCase()===(s.artist||'').trim().toLowerCase());
+  const ios=/iP(ad|hone|od)|Macintosh/.test(navigator.userAgent)&&'ontouchend' in document&&navigator.standalone===false;
+  modal(`<h2>${d.songs.length>1?d.songs.length+' chansons reçues':'Chanson reçue'}</h2><p class="hint">Coche ce que tu veux ajouter à ton carnet.</p>
+   <div style="display:grid;gap:8px;margin:10px 0">${d.songs.map((s,i)=>`<label class="bk" style="cursor:pointer;justify-content:flex-start;gap:12px"><input type="checkbox" data-shi="${i}" ${has(s)?'':'checked'} style="width:22px;height:22px;flex:none"><div><b>${esc(s.title||'Sans titre')}</b><small>${esc(s.artist||'')}${(s.chords||[]).length?' · '+esc(s.chords.join(' ')):''}${has(s)?' · déjà dans ton carnet':''}</small></div></label>`).join('')}</div>
+   ${ios?`<p class="hint" style="background:var(--fill);padding:10px 12px;border-radius:10px">Tu as installé l'app sur ton écran d'accueil ? Ce lien s'est ouvert dans Safari, qui a un carnet séparé. Pour l'avoir dans l'app : copie le lien, ouvre l'app, puis <b>Chansons › Recevoir</b>.</p>`:''}
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="shadd">Ajouter à mon carnet</button><button class="btn" data-close>Annuler</button></div>`)}
+function addReceived(){const d=SH.got;if(!d)return;const pick=[...document.querySelectorAll('[data-shi]')].filter(x=>x.checked).map(x=>d.songs[+x.dataset.shi]);if(!pick.length){toast('Coche au moins une chanson');return}
+  const now=Date.now().toString(36);const add=pick.map((s,i)=>({capo:0,key:'',bpm:90,sig:'4/4',diff:1,chords:[],strum:'D-DU-UDU',lyrics:'',tab:'',tabImg:'',notes:'',link:'',...s,id:'r'+now+i,status:'apprendre',played:0,last:'',sample:0}));
+  let nc=0;Object.entries(d.chords||{}).forEach(([n,v])=>{if(!MY.chords[n]&&!getChord(n)){MY.chords[n]=v;nc++}});if(nc)saveMine();
+  songs.unshift(...add);save(add);SH.got=null;closeModal();if(location.hash!=='#chansons')location.hash='chansons';else rerender();toast(add.length+' chanson'+(add.length>1?'s ajoutées':' ajoutée')+' à ton carnet')}
+function openReceive(){modal(`<h2>Recevoir une chanson</h2><p class="hint">Colle ici le lien que l'on t'a envoyé (touche longue sur le lien dans le message, puis Copier), ou choisis le fichier .carnet.json reçu.</p>
+  <div class="f"><textarea id="shpaste" placeholder="Colle le lien ici" style="min-height:110px"></textarea></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn pri" id="shopen">Ouvrir</button><label class="btn" for="shin">Choisir un fichier</label><input type="file" id="shin" accept=".json,application/json" hidden><button class="btn" data-close>Annuler</button></div>`);
+  if(navigator.clipboard&&navigator.clipboard.readText)navigator.clipboard.readText().then(t=>{const x=$('#shpaste');if(x&&!x.value&&/partage=/.test(t))x.value=t}).catch(()=>{})}
+async function receiveCode(code){try{showReceived(await unpackShare(code))}catch(e){toast('Ce lien de partage est illisible ou incomplet')}}
+/* ---------- accordeur ---------- */
+const TUN={guitare:{label:'Guitare',sets:[['Standard',[40,45,50,55,59,64]],['Drop D',[38,45,50,55,59,64]],['½ ton plus bas',[39,44,49,54,58,63]],['Open G',[38,43,50,55,59,62]],['DADGAD',[38,45,50,55,57,62]]]},
+  ukulele:{label:'Ukulélé',sets:[['Standard (Sol aigu)',[67,60,64,69]],['Sol grave',[55,60,64,69]],['Baryton',[50,55,59,64]],['En Ré',[69,62,66,71]]]},
+  guitalele:{label:'Guitalélé',sets:[['Standard',[45,50,55,60,64,69]]]}};
+const TN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],TNF=['Do','Do♯','Ré','Ré♯','Mi','Fa','Fa♯','Sol','Sol♯','La','La♯','Si'];
+const tnName=m=>TN[(m%12+12)%12]+(Math.floor(m/12)-1),tnFr=m=>TNF[(m%12+12)%12];
+const TU={on:false,stream:null,src:null,an:null,buf:null,raf:0,lock:-1,hist:[],last:0,okT:0,ok:{},mute:0,fr:0};
+function tunCfg(){const t=PREF.tun||(PREF.tun={inst:'guitare',set:0,a4:440,ref:false});if(!TUN[t.inst])t.inst='guitare';if(!TUN[t.inst].sets[t.set])t.set=0;return t}
+const midiHz=m=>tunCfg().a4*2**((m-69)/12);
+function viewTuner(){const t=tunCfg(),I=TUN[t.inst],S=I.sets[t.set][1];
+  let ticks='';for(let c=-50;c<=50;c+=5){const a=(c/50)*60*Math.PI/180,big=c%25===0,r1=big?118:124;ticks+=`<line x1="${150+r1*Math.sin(a)}" y1="${160-r1*Math.cos(a)}" x2="${150+132*Math.sin(a)}" y2="${160-132*Math.cos(a)}" stroke="currentColor" stroke-opacity="${c===0?.9:big?.55:.3}" stroke-width="${c===0?3:big?2:1.4}" stroke-linecap="round"/>`}
+  return `<section class="band"><div class="wrap tun"><div class="hd"><h1>Accordeur</h1></div>
+  <div class="bar">${Object.entries(TUN).map(([k,v])=>`<button class="chip ${t.inst===k?'on':''}" data-tinst="${k}">${v.label}</button>`).join('')}</div>
+  ${I.sets.length>1?`<div class="bar" style="margin-top:10px">${I.sets.map(([n],i)=>`<button class="btn ${t.set===i?'on':''}" data-tset="${i}" style="min-height:38px">${n}</button>`).join('')}</div>`:''}
+  <div class="tpanel">
+   <svg class="tgauge" viewBox="0 0 300 175" aria-hidden="true"><path d="M${150-132*Math.sin(Math.PI/3)} ${160-132*Math.cos(Math.PI/3)} A132 132 0 0 1 ${150+132*Math.sin(Math.PI/3)} ${160-132*Math.cos(Math.PI/3)}" fill="none" stroke="var(--fill)" stroke-width="22"/>
+    <path id="tzone" d="M${150-132*Math.sin(Math.PI/30)} ${160-132*Math.cos(Math.PI/30)} A132 132 0 0 1 ${150+132*Math.sin(Math.PI/30)} ${160-132*Math.cos(Math.PI/30)}" fill="none" stroke="var(--tok)" stroke-opacity=".35" stroke-width="22"/>${ticks}
+    <text x="${150-100*Math.sin(Math.PI/3)}" y="${160-100*Math.cos(Math.PI/3)+16}" font-size="13" fill="currentColor" opacity=".6" text-anchor="middle">♭</text><text x="${150+100*Math.sin(Math.PI/3)}" y="${160-100*Math.cos(Math.PI/3)+16}" font-size="13" fill="currentColor" opacity=".6" text-anchor="middle">♯</text>
+    <g id="tneedle" style="transform:rotate(0deg);transform-origin:150px 160px"><line x1="150" y1="160" x2="150" y2="34" stroke="var(--tcol,var(--mute))" stroke-width="4" stroke-linecap="round"/></g><circle cx="150" cy="160" r="9" fill="var(--tcol,var(--mute))"/></svg>
+   <div class="tread"><div class="tnote" id="tnote">${TU.on?'…':'–'}</div><div class="tsub" id="tsub">${TU.on?'Joue une corde à vide':'Touche « Activer le micro » pour commencer'}</div><div class="thint" id="thint">&nbsp;</div></div>
+   <div class="tgo"><button class="btn ${TU.on?'':'pri'}" id="tmic">${TU.on?'❚❚ Couper le micro':'🎤 Activer le micro'}</button></div>
+  </div>
+  <h2 class="rsec" style="margin-top:22px">Cordes <small style="font-weight:500;color:var(--mute);font-size:14px">${TU.lock<0?'· la corde est trouvée toute seule':'· corde choisie : touche-la encore pour revenir en automatique'}</small></h2>
+  <div class="tstr" style="--n:${S.length}">${S.map((m,i)=>`<button class="tsb ${TU.lock===i?'lock':''} ${TU.ok[t.inst+t.set+'-'+i]?'ok':''}" data-tstr="${i}" id="ts-${i}"><b>${tnFr(m)}</b><small>${tnName(m)}</small><i>${S.length-i}</i></button>`).join('')}</div>
+  <div class="bar" style="margin-top:18px"><button class="chip ${t.ref?'on':''}" id="tref">${t.ref?'✓ ':''}Jouer la note quand je touche une corde</button>
+   <div class="grp"><span style="padding:0 8px">La =</span><button class="btn" id="ta-">−</button><output>${t.a4} Hz</output><button class="btn" id="ta+">+</button></div></div>
+  <p class="sample">Pose l'iPad près de la guitare, joue une corde à la fois et laisse-la sonner. L'aiguille au centre et la note en vert : la corde est juste. Le micro reste sur l'iPad, rien n'est enregistré.</p>
+  </div></section>`}
+async function tunerStart(){if(TU.on)return;const a=ac();if(!a){toast('Audio indisponible sur cet appareil');return}
+  if(!navigator.mediaDevices?.getUserMedia){toast('Le micro n\'est pas accessible ici : ouvre l\'app installée (en https)');return}
+  try{TU.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
+  catch(e){toast(e&&e.name==='NotAllowedError'?'Micro refusé : autorise-le dans Réglages > Safari > Micro':'Impossible d\'ouvrir le micro');return}
+  if(a.state==='suspended')try{await a.resume()}catch(e){}
+  TU.src=a.createMediaStreamSource(TU.stream);TU.an=a.createAnalyser();TU.an.fftSize=4096;TU.buf=new Float32Array(TU.an.fftSize);TU.src.connect(TU.an);
+  TU.on=true;TU.hist=[];TU.last=0;if(route==='accordeur')rerender();TU.raf=requestAnimationFrame(tunerLoop)}
+function tunerStop(){if(!TU.on&&!TU.stream)return;cancelAnimationFrame(TU.raf);try{TU.src&&TU.src.disconnect()}catch(e){}TU.stream&&TU.stream.getTracks().forEach(t=>t.stop());Object.assign(TU,{on:false,stream:null,src:null,an:null})}
+function yin(b,sr){const W=2048,tmin=Math.floor(sr/1100),tmax=Math.min(Math.floor(sr/65),b.length-W);const d=new Float32Array(tmax+2);let run=0;d[0]=1;
+  for(let t=1;t<=tmax+1;t++){let s=0;for(let i=0;i<W;i++){const x=b[i]-b[i+t];s+=x*x}run+=s;d[t]=run?s*t/run:1}
+  let tau=-1;for(let t=tmin;t<=tmax;t++){if(d[t]<.12){while(t+1<=tmax&&d[t+1]<d[t])t++;tau=t;break}}
+  if(tau<0){let m=1;for(let t=tmin;t<=tmax;t++)if(d[t]<m){m=d[t];tau=t}if(m>.25)return -1}
+  const a=d[tau-1],c=d[tau],e=d[tau+1],den=a-2*c+e;const sh=den?(a-e)/(2*den):0;return sr/(tau+(Math.abs(sh)<1?sh:0))}
+function tunerLoop(){if(!TU.on)return;TU.raf=requestAnimationFrame(tunerLoop);if((TU.fr=(TU.fr+1)%2))return;if(route!=='accordeur')return;
+  TU.an.getFloatTimeDomainData(TU.buf);let r=0;for(let i=0;i<TU.buf.length;i++)r+=TU.buf[i]*TU.buf[i];r=Math.sqrt(r/TU.buf.length);const now=performance.now();
+  let f=-1;if(r>.006&&now>TU.mute)f=yin(TU.buf,AC.sampleRate);
+  if(f>0){const h=TU.hist;if(h.length){const md=[...h].sort((x,y)=>x-y)[h.length>>1];if(Math.abs(12*Math.log2(f/md))>.7)h.length=0}h.push(f);if(h.length>7)h.shift();TU.last=now;
+    tunerShow([...h].sort((x,y)=>x-y)[h.length>>1])}
+  else if(TU.last&&now-TU.last>1400){TU.last=0;TU.hist=[];tunerShow(0)}}
+function tunerShow(f){const nt=$('#tnote'),sub=$('#tsub'),hint=$('#thint'),nd=$('#tneedle'),pan=$('.tpanel');if(!nt)return;
+  document.querySelectorAll('.tsb.hit').forEach(x=>x.classList.remove('hit'));
+  if(!f){nt.textContent='…';sub.textContent='Joue une corde à vide';hint.innerHTML='&nbsp;';nd.style.transform='rotate(0deg)';pan.style.removeProperty('--tcol');pan.classList.remove('good');TU.okT=0;return}
+  const t=tunCfg(),S=TUN[t.inst].sets[t.set][1];const m=69+12*Math.log2(f/t.a4);let i=TU.lock;
+  if(i<0){let best=1e9;S.forEach((s,k)=>{const d=Math.abs(m-s);if(d<best){best=d;i=k}});if(best>2.5)i=-1}
+  let target=i>=0?S[i]:Math.round(m);let c=(m-target)*100;
+  nt.innerHTML=`${tnFr(target)}<small>${tnName(target)}</small>`;sub.textContent=f.toFixed(1)+' Hz · '+(c>0?'+':'')+Math.round(c)+' cents';
+  const cc=Math.max(-50,Math.min(50,c));nd.style.transform=`rotate(${cc/50*60}deg)`;
+  const ac_=Math.abs(c);pan.style.setProperty('--tcol',ac_<5?'var(--tok)':ac_<15?'var(--tmid)':'var(--tbad)');pan.classList.toggle('good',ac_<5);
+  hint.textContent=ac_<5?'Juste ✓':Math.abs(c)>=100?(c<0?'Beaucoup trop bas : serre la corde':'Beaucoup trop haut : desserre la corde'):c<0?'Un peu bas : serre la corde':'Un peu haut : desserre la corde';
+  if(i<0){hint.textContent='Pas une corde de cet accordage';TU.okT=0;return}
+  const b=$('#ts-'+i);b&&b.classList.add('hit');
+  if(ac_<5){if(!TU.okT)TU.okT=performance.now();else if(performance.now()-TU.okT>600){const k=t.inst+t.set+'-'+i;if(!TU.ok[k]){TU.ok[k]=1;b&&b.classList.add('ok')}}}else TU.okT=0}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&TU.on){tunerStop();if(route==='accordeur')rerender()}});
 applyPrefs();vs.fs=PREF.fs;
 render();
 cloudInit();
