@@ -1023,14 +1023,50 @@ async function importPdf(file){modal('<h2>Lecture de ton PDF</h2><p class="hint"
   try{await loadScript('pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc=libURL('pdf.worker.min.js');
     const cv=document.createElement('canvas').getContext('2d');cv.font='100px Helvetica, Arial, sans-serif';const mc={};PdfSong.setMeasure(c=>mc[c]??(mc[c]=cv.measureText(c).width/100||.5));
     const buf=await file.arrayBuffer();
-    const pages=await PdfSong.readPdf({data:new Uint8Array(buf)},pdfjsLib,(n,tt)=>{const b=$('#pbar'),q=$('#pst2');if(b)b.style.width=(n/tt*100)+'%';if(q)q.textContent='Page '+n+' sur '+tt});
+    const st=(t,pc)=>{const b=$('#pbar'),q=$('#pst2');if(b&&pc!==undefined)b.style.width=pc+'%';if(q&&t)q.textContent=t};
+    const {pages,imgs,failed}=await readPdfSmart(buf,st);
+    if(!$('#pbar'))return;
     const found=PdfSong.songsFromPages(pages,RHY);window._found=found;
-    if(!found.length){modal('<h2>Aucune chanson trouvée</h2><p>Ce PDF ne contient pas de texte lisible (c\'est peut-être un scan ou des photos). Ajoute plutôt les pages en photo dans une fiche.</p>');return}
+    await buildTabImgs(found,imgs,pages);
+    if(!found.length){modal('<h2>Aucune chanson trouvée</h2><p>'+(failed?esc(failed):'Je n\'ai pas réussi à lire de chanson dans ce PDF. Si ce sont des photos de mauvaise qualité, ajoute plutôt les pages en photo dans une fiche.')+'</p>');return}
     const dup=f=>songs.some(s=>s.title.toLowerCase()===f.title.toLowerCase()&&(s.artist||'').toLowerCase()===(f.artist||'').toLowerCase());
     modal(`<h2>${found.length} chansons trouvées</h2><p class="hint">Titres, accords, capodastre, rythmique, paroles et tablatures ont été lus dans ton PDF. Décoche ce que tu ne veux pas : tout reste modifiable ensuite.</p>
-      <div class="ilist">${found.map((f,i)=>{const nS=(f.lyrics.match(/^## /gm)||[]).length;return `<label class="irow"><input type="checkbox" data-fi="${i}" ${dup(f)?'':'checked'}><span><b>${esc(f.title)}</b>${f.artist?' · '+esc(f.artist):''}<small>${esc([f.capo?'Capo '+f.capo:'Sans capo',f.chords.slice(0,9).join(' '),nS?nS+' parties':'',f.tab?'tablature':'',dup(f)?'déjà dans ton carnet':''].filter(Boolean).join(' · '))}</small></span></label>`}).join('')}</div>
+      <div class="ilist">${found.map((f,i)=>{const nS=(f.lyrics.match(/^## /gm)||[]).length;return `<label class="irow"><input type="checkbox" data-fi="${i}" ${dup(f)?'':'checked'}><span><b>${esc(f.title)}</b>${f.artist?' · '+esc(f.artist):''}<small>${esc([f.capo?'Capo '+f.capo:'Sans capo',f.chords.slice(0,9).join(' '),nS?nS+' parties':'',f.tab||f.tabImg?'tablature':'',dup(f)?'déjà dans ton carnet':''].filter(Boolean).join(' · '))}</small></span></label>`}).join('')}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="pdfok">Ajouter au carnet</button><button class="btn" data-close>Annuler</button></div>`)}
   catch(e){modal('<h2>Lecture impossible</h2><p>'+esc(e&&e.message||'Le fichier n\'a pas pu être lu.')+'</p>')}}
+/* PDF composé d'images (captures, scans) : lecture du texte par OCR, page par page */
+const OCR_JS='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+function loadImg(src){return new Promise((ok,ko)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=ko;im.src=src})}
+async function readPdfSmart(buf,st){
+  const pages=await PdfSong.readPdf({data:new Uint8Array(buf.slice(0))},pdfjsLib,(n,tt)=>st('Lecture de la page '+n+' sur '+tt,n/tt*100));
+  const need=[];pages.forEach((p,i)=>{if(p.items.reduce((a,x)=>a+x.s.trim().length,0)<300)need.push(i)});
+  const imgs={};if(!need.length)return {pages,imgs};
+  st('Ce PDF contient des images : je lis le texte page par page. La première fois, il faut Internet (téléchargement du lecteur de texte, environ 15 Mo). Ensuite c\'est plus rapide et ça marche hors connexion.',0);
+  let worker;
+  try{if(!window.Tesseract)await loadScript(OCR_JS);
+    worker=await Tesseract.createWorker('fra',1,{logger:m=>{if(m.status&&/loading|initializ/.test(m.status))st('Préparation du lecteur de texte… ('+m.status+')',2)}});
+    await worker.setParameters({tessedit_pageseg_mode:'3',preserve_interword_spaces:'1'})}
+  catch(e){return {pages:[],imgs,failed:'Le lecteur de texte n\'a pas pu être téléchargé. Connecte l\'iPad à Internet puis réessaie (la première fois seulement).'}}
+  const doc=await pdfjsLib.getDocument({data:new Uint8Array(buf.slice(0))}).promise;
+  try{for(let k=0;k<need.length;k++){if(!$('#pbar'))break;const i=need[k];
+    st('Lecture du texte : page '+(k+1)+' sur '+need.length+(need.length>6?' (quelques minutes en tout, laisse l\'écran allumé)':''),5+k/need.length*95);
+    const pg=await doc.getPage(i+1);const v1=pg.getViewport({scale:1}),vp=pg.getViewport({scale:2.6});
+    const cv=document.createElement('canvas');cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);
+    await pg.render({canvasContext:cx,viewport:vp}).promise;
+    const {data}=await worker.recognize(cv);
+    let lines=data.lines;if(!lines||!lines.length){lines=[];(data.blocks||[]).forEach(b=>(b.paragraphs||[]).forEach(p=>(p.lines||[]).forEach(l=>lines.push(l))))}
+    pages[i]=PdfSong.pageFromOcr(lines,cv.width,cv.height,v1.width,v1.height);
+    try{imgs[i]=cv.toDataURL('image/jpeg',.8)}catch(e){}
+    cv.width=cv.height=1;await new Promise(r=>setTimeout(r,0))}}
+  finally{try{await worker.terminate()}catch(e){}}
+  return {pages,imgs}}
+async function buildTabImgs(found,imgs,pages){
+  for(const f of found){const R=f.tabRegions||[];delete f.tabRegions;if(!R.length)continue;
+    try{const parts=[];for(const rg of R){const src=imgs[rg.page];if(!src)continue;const im=await loadImg(src),pg=pages[rg.page],k=im.width/pg.W;
+        const x0=pg.W*.03*k,w=im.width-2*x0,y0=Math.max(0,(pg.H-rg.top-4)*k),y1=Math.min(im.height,(pg.H-rg.bot+4)*k);if(y1-y0>8)parts.push({im,x0,w,y0,h:y1-y0})}
+      if(!parts.length)continue;const sc=Math.min(1,1400/parts[0].w),gap=10;let H=0;parts.forEach(q=>H+=q.h*sc+gap);
+      const c=document.createElement('canvas');c.width=Math.round(parts[0].w*sc);c.height=Math.round(H);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+      let y=0;parts.forEach(q=>{g.drawImage(q.im,q.x0,q.y0,q.w,q.h,0,y,q.w*sc,q.h*sc);y+=q.h*sc+gap});f.tabImg=c.toDataURL('image/jpeg',.82)}catch(e){}}}
 let TR=null;
 function trainer(s,btn){if(TR&&TR.on){TR.n++;$('#tcnt').textContent=TR.n;strum(TR.n%2?TR.b:TR.a,'D',0);return}
   const a=vs.ta||s.chords[0],b=vs.tb||s.chords[1];TR={on:true,n:0,a,b,end:Date.now()+60000};$('#tcnt').textContent='0';btn.textContent='Changement ! (touche à chaque fois)';strum(a,'D',0);

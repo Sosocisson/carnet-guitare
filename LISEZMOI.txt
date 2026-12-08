@@ -17,3 +17,9 @@ Après la mise en ligne, remplace tous les fichiers du dossier par ceux-ci.
 NOUVEAU : bouton Partager sur chaque chanson (ou plusieurs avec Sélectionner).
 Ton contact reçoit un lien ; il le touche et ajoute la chanson à son carnet.
 S'il a installé l'app sur son écran d'accueil : copier le lien, puis dans l'app Chansons > Recevoir.
+
+NOUVEAU : import de PDF composés d'images (captures d'écran, scans).
+L'app lit le texte de chaque page (reconnaissance de caractères) et crée les fiches : titre, artiste, capo,
+accords placés sur les paroles, parties. Les tablatures sont gardées en image.
+La première fois, il faut Internet (téléchargement du lecteur de texte, environ 15 Mo) ; ensuite ça marche aussi hors connexion.
+Un recueil de 36 pages prend quelques minutes : laisse l'écran allumé. Vérifie toujours les fiches importées.
