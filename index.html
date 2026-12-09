@@ -78,7 +78,9 @@ button{cursor:pointer}
 <style>
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px;margin-top:20px}
 .song{display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:20px;background:var(--panel);text-decoration:none;color:inherit;border:0;box-shadow:0 1px 2px rgba(0,0,0,.05);transition:transform .15s}
-.song:hover{transform:translateY(-2px)}
+.song{position:relative}.song:hover{transform:translateY(-2px)}.song h3{padding-right:34px}
+.favb{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:50%;border:0;background:transparent;font-size:24px;line-height:1;color:var(--mute);cursor:pointer}.favb.on{color:#f5a300}.favb:hover{background:var(--fill)}
+.sortsel{min-height:40px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:15px}
 .song h3{font-size:22px}.song .by{color:var(--mute);margin-top:-6px}
 .minis{display:flex;gap:6px;flex-wrap:wrap}.minis span{font-weight:700;font-size:15px;padding:2px 8px;border-radius:8px;background:var(--bg)}
 .meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:14px;color:var(--mute)}
@@ -627,15 +629,27 @@ function convertAbove(txt){const L=txt.split('\n'),out=[];
   return out.join('\n')}
 
 /* ---------- vues ---------- */
-let filt={q:'',st:'',sel:false,pick:[]},acf={q:'all',sharp:false};
-function viewList(){const q=filt.q.toLowerCase();
-  const list=songs.filter(s=>(!filt.st||s.status===filt.st)&&(!q||(s.title+' '+s.artist).toLowerCase().includes(q)));
+let filt={q:'',st:'',sel:false,pick:[],fav:false},acf={q:'all',sharp:false};
+const SORTS=[['az','Titre A → Z'],['za','Titre Z → A'],['artist','Artiste A → Z'],['fav','Favoris d\'abord'],['recent','Ajoutées récemment'],['played','Les plus jouées'],['last','Jouées récemment'],['easy','Les plus faciles d\'abord'],['status','Niveau d\'apprentissage']];
+const skey=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/^[^a-z0-9]+/,'');
+const cmpT=(a,b)=>skey(a.title).localeCompare(skey(b.title),'fr',{numeric:true})||0;
+function sortSongs(list,mode){const idx=new Map(songs.map((x,i)=>[x.id,i]));const L=[...list];
+  const by={az:cmpT,za:(a,b)=>cmpT(b,a),artist:(a,b)=>skey(a.artist).localeCompare(skey(b.artist),'fr')||cmpT(a,b),fav:(a,b)=>(b.fav?1:0)-(a.fav?1:0)||cmpT(a,b),
+    recent:(a,b)=>idx.get(b.id)-idx.get(a.id),played:(a,b)=>(b.played||0)-(a.played||0)||cmpT(a,b),last:(a,b)=>String(b.last||'').localeCompare(String(a.last||''))||cmpT(a,b),
+    easy:(a,b)=>(a.diff||1)-(b.diff||1)||cmpT(a,b),status:(a,b)=>Object.keys(STAT).indexOf(a.status)-Object.keys(STAT).indexOf(b.status)||cmpT(a,b)};
+  return L.sort(by[mode]||by.az)}
+function toggleFav(id){const x=songs.find(y=>y.id===id);if(!x)return;x.fav=!x.fav;save(x);rerender()}
+function viewList(){const q=filt.q.toLowerCase();const sortMode=PREF.sort||'az';
+  const list=sortSongs(songs.filter(s=>(!filt.st||s.status===filt.st)&&(!filt.fav||s.fav)&&(!q||(s.title+' '+s.artist).toLowerCase().includes(q))),sortMode);
   return `<section class="band"><div class="wrap">
   <div class="hd"><h1>Mes chansons</h1><div class="bar" style="margin:0"><a class="btn pri" href="#nouvelle">+ Nouvelle</a><label class="btn" for="pdfin">Importer mon PDF</label><input type="file" id="pdfin" accept="application/pdf,.pdf" hidden><button class="btn" id="impweb">Coller depuis internet</button><button class="btn" id="receive">Recevoir</button><button class="btn ${filt.sel?'on':''}" id="selmode">${filt.sel?'Terminer':'Sélectionner'}</button></div></div>
   ${filt.sel?`<div class="selbar"><span>${filt.pick.length} sélectionnée${filt.pick.length>1?'s':''}</span><button class="btn" id="selall">Tout sélectionner</button><button class="btn" id="selshare" ${filt.pick.length?'':'disabled'}>Partager</button><button class="btn danger" id="seldel" ${filt.pick.length?'':'disabled'}>Supprimer</button></div>`:''}
   <div class="bar"><input type="search" id="q" placeholder="Chercher un titre ou un artiste" value="${esc(filt.q)}">
-  ${[['','Toutes'],...Object.entries(STAT)].map(([k,v])=>`<button class="chip ${filt.st===k?'on':''}" data-st="${k}">${v}</button>`).join('')}</div>
-  <div class="cards">${list.map(s=>`<a class="song ${filt.sel?'pickable':''} ${filt.pick.includes(s.id)?'picked':''}" ${filt.sel?`data-pick="${esc(s.id)}" role="checkbox" aria-checked="${filt.pick.includes(s.id)}"`:`href="#s-${esc(s.id)}"`}>${filt.sel?'<span class="ck"></span>':''}<h3>${esc(s.title)}</h3><div class="by">${esc(s.artist)}</div>
+  ${[['','Toutes'],...Object.entries(STAT)].map(([k,v])=>`<button class="chip ${filt.st===k?'on':''}" data-st="${k}">${v}</button>`).join('')}
+  <button class="chip ${filt.fav?'on':''}" id="favonly">★ Favoris</button>
+  <select class="sortsel" id="sortby" aria-label="Trier les chansons">${SORTS.map(([k,v])=>`<option value="${k}" ${k===sortMode?'selected':''}>Trier : ${v}</option>`).join('')}</select></div>
+  <p class="hint" style="margin:-4px 0 12px">${list.length} chanson${list.length>1?'s':''}${filt.fav||filt.st||q?' (filtrées)':''}</p>
+  <div class="cards">${list.map(s=>`<a class="song ${filt.sel?'pickable':''} ${filt.pick.includes(s.id)?'picked':''}" ${filt.sel?`data-pick="${esc(s.id)}" role="checkbox" aria-checked="${filt.pick.includes(s.id)}"`:`href="#s-${esc(s.id)}"`}>${filt.sel?'<span class="ck"></span>':''}${filt.sel?'':`<button type="button" class="favb ${s.fav?'on':''}" data-fav="${esc(s.id)}" aria-label="${s.fav?'Retirer des favoris':'Ajouter aux favoris'}" aria-pressed="${!!s.fav}">${s.fav?'★':'☆'}</button>`}<h3>${esc(s.title)}</h3><div class="by">${esc(s.artist)}</div>
     <div class="minis">${s.chords.map(c=>`<span class="r-${esc(c[0])}">${esc(c)}</span>`).join('')}</div>
     <div class="meta">${s.capo?`<span class="pill capo">Capo ${s.capo}</span>`:''}<span class="pill st-${s.status}">${STAT[s.status]}</span>${s.tab||s.tabImg?'<span class="pill">Tablature</span>':''}<span>${s.bpm} BPM · ${esc(s.sig)}</span></div></a>`).join('')}
     <a class="song newcard" href="#nouvelle">+ Ajouter une chanson</a></div>
@@ -658,7 +672,7 @@ function viewSong(s){const sound=s.capo?tr(s.key||s.chords[0]||'C',s.capo):'';
     <div class="capobox">${s.capo?`<div class="capotag">Capodastre case ${s.capo}<small>formes en ${esc(s.key||'?')}, ça sonne en ${esc(sound)}</small></div>`:'<span class="pill">Sans capodastre</span>'}
     <span class="pill">${s.bpm} BPM · ${esc(s.sig)}</span>${s.key?`<span class="pill">Tonalité ${esc(tr(s.key,vs.t))}</span>`:''}<span class="pill">${DIFF[s.diff]||''}</span>
     <select id="vst" class="pill st-${s.status}" style="min-height:32px" aria-label="Statut">${Object.entries(STAT).map(([k,v])=>`<option value="${k}" ${k===s.status?'selected':''}>${v}</option>`).join('')}</select></div></div>
-    <div class="hideonstage" style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href="#e-${esc(s.id)}">Modifier</a><button class="btn pri" id="share">Partager</button><button class="btn" id="print">Imprimer (PDF)</button><button class="btn" id="played">J'ai joué aujourd'hui</button><button class="btn" id="sdel">Supprimer</button></div></div>
+    <div class="hideonstage" style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href="#e-${esc(s.id)}">Modifier</a><button class="btn pri" id="share">Partager</button><button class="btn" id="print">Imprimer (PDF)</button><button class="btn" id="favtog">${s.fav?'★ Favori':'☆ Ajouter aux favoris'}</button><button class="btn" id="played">J'ai joué aujourd'hui</button><button class="btn" id="sdel">Supprimer</button></div></div>
     <div class="wrap hint hideonstage" id="plinfo">${s.played?`Jouée ${s.played} fois${s.last?' · dernière fois le '+fdate(s.last):''}`:'Pas encore jouée'}</div></section>
   <div class="tools"><div class="in tl">
     <div class="grp"><button class="btn pri" id="full" data-full style="min-height:38px">${P.id==='full'?'❚❚ Arrêter':vs.view==='tab'?'▶ Jouer la tablature':'▶ Jouer le morceau'}</button><select id="bpc" aria-label="Durée de chaque accord" style="border:0;background:transparent;min-height:38px;font-size:15px;padding:0 6px">${[['auto','Durée auto'],['1','1 mesure / accord'],['2','2 mesures / accord']].map(([k,v])=>`<option value="${k}" ${String(vs.bpc||'auto')===k?'selected':''}>${v}</option>`).join('')}</select></div>
@@ -889,6 +903,7 @@ document.addEventListener('input',e=>{const id=e.target.id;
     if(map[id])draft[map[id]]=e.target.value;if(id==='f-lyr')$('#prev').innerHTML=lyricsHTML(draft.lyrics,0)}});
 document.addEventListener('change',e=>{const id=e.target.id;
   if(id==='shin'){const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{showReceived(JSON.parse(t))}catch(er){toast('Ce fichier n\'est pas une chanson du carnet')}});return}
+  if(id==='sortby'){PREF.sort=e.target.value;savePrefs();rerender()}
   if(id==='vst'){cur().status=e.target.value;save(cur());rerender()}
   if(id==='ta'||id==='tb'){vs[id]=e.target.value;const s=cur();const r=$('#trec');if(r)r.textContent='Record : '+(((s.practice||{})[(vs.ta||s.chords[0])+'-'+(vs.tb||s.chords[1])])||0)}
   if(id==='pdfin'){const f=e.target.files[0];e.target.value='';if(f)importPdf(f)}
@@ -911,6 +926,9 @@ document.addEventListener('change',e=>{const id=e.target.id;
   if(id==='f-img'){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1400/im.width);const c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);draft.tabImg=c.toDataURL('image/jpeg',.8);rerender()};im.src=r.result};r.readAsDataURL(f)}});
 function insertAt(ta,txt){const a=ta.selectionStart,b=ta.selectionEnd;ta.value=ta.value.slice(0,a)+txt+ta.value.slice(b);ta.focus();ta.setSelectionRange(a+txt.length,a+txt.length);ta.dispatchEvent(new Event('input',{bubbles:true}))}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-ce-top],[data-ce-cell],[data-pick],button,[data-c],.cc,#timg,[data-close],.ov');if(!t)return;const id=t.id;const s=route.startsWith('s-')?cur():null;
+  if(t.dataset&&t.dataset.fav!==undefined){e.preventDefault();e.stopPropagation();toggleFav(t.dataset.fav);return}
+  if(id==='favonly'){filt.fav=!filt.fav;rerender();return}
+  if(id==='favtog'&&s){s.fav=!s.fav;save(s);rerender();toast(s.fav?'Ajoutée aux favoris':'Retirée des favoris');return}
   if(id==='share'&&s){openShare([s]);return}
   if(id==='selshare'){openShare(songs.filter(x=>filt.pick.includes(x.id)));return}
   if(id==='shsend'){shareSend();return}if(id==='shcopy'){shareCopy();return}if(id==='shfile'){shareFile();return}
@@ -1044,7 +1062,7 @@ async function readPdfSmart(buf,st){
   st('Ce PDF contient des images : je lis le texte page par page. La première fois, il faut Internet (téléchargement du lecteur de texte, environ 15 Mo). Ensuite c\'est plus rapide et ça marche hors connexion.',0);
   let worker;
   try{if(!window.Tesseract)await loadScript(OCR_JS);
-    worker=await Tesseract.createWorker('fra',1,{logger:m=>{if(m.status&&/loading|initializ/.test(m.status))st('Préparation du lecteur de texte… ('+m.status+')',2)}});
+    worker=await Tesseract.createWorker('fra+eng',1,{logger:m=>{if(m.status&&/loading|initializ/.test(m.status))st('Préparation du lecteur de texte… ('+m.status+')',2)}});
     await worker.setParameters({tessedit_pageseg_mode:'3',preserve_interword_spaces:'1'})}
   catch(e){return {pages:[],imgs,failed:'Le lecteur de texte n\'a pas pu être téléchargé. Connecte l\'iPad à Internet puis réessaie (la première fois seulement).'}}
   const doc=await pdfjsLib.getDocument({data:new Uint8Array(buf.slice(0))}).promise;

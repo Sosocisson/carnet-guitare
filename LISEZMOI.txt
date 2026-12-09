@@ -23,3 +23,7 @@ L'app lit le texte de chaque page (reconnaissance de caractères) et crée les f
 accords placés sur les paroles, parties. Les tablatures sont gardées en image.
 La première fois, il faut Internet (téléchargement du lecteur de texte, environ 15 Mo) ; ensuite ça marche aussi hors connexion.
 Un recueil de 36 pages prend quelques minutes : laisse l'écran allumé. Vérifie toujours les fiches importées.
+
+NOUVEAU : tri et favoris dans « Mes chansons ».
+Étoile ☆ sur chaque fiche (et sur la fiche ouverte), filtre « ★ Favoris », et menu « Trier » :
+titre A→Z / Z→A, artiste, favoris d'abord, ajoutées récemment, plus jouées, jouées récemment, plus faciles, niveau d'apprentissage.
