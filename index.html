@@ -495,10 +495,11 @@ function syncText(){const t=CL.at?new Date(CL.at).toLocaleTimeString('fr-FR',{ho
   return {ok:`Tes fiches sont enregistrées dans ton compte Claude${t?' (dernière synchro à '+t+')':''} : tu les retrouves sur tous tes appareils.`,sync:'Synchronisation avec ton compte en cours…',local:'Connexion à ton compte…',off:'La sauvegarde en ligne n\'est pas disponible ici. Tes fiches restent sur cet appareil : exporte ton carnet de temps en temps.',err:'La dernière synchro a échoué. Tes fiches sont bien sur cet appareil ; exporte-les par sécurité.',full:'L\'espace en ligne est plein. Exporte ton carnet en fichier.'}[CL.st]||''}
 function dlLocal(filename,data){try{const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);return 'ok'}catch(e){return 'none'}}
 async function dl(filename,data){if(!window.claude||!claude.use)return dlLocal(filename,data);try{const d=await claude.use('downloads');if(!d)return 'none';await d.save({filename,data});return 'ok'}catch(e){return e&&e.code==='declined'?'declined':'none'}}
+const APP_V='12';
 function settingsHTML(){const ch=(k,v,l)=>`<button class="chip ${String(PREF[k])===String(v)?'on':''}" data-pf="${k}" data-v="${v}">${l}</button>`;
   const sw=(k,map,get)=>Object.entries(map).map(([n,c])=>`<button class="swb ${PREF[k]===n?'on':''}" data-pf="${k}" data-v="${n}" style="background:${get(c)}" title="${n}" aria-label="${n}"></button>`).join('');
   const custom=(id,k,val)=>`<label class="swc ${/^#/.test(PREF[k])?'on':''}" title="Couleur personnalisée"><input type="color" id="${id}" value="${val}" aria-label="Couleur personnalisée">+</label>`;
-  return `<h2>Réglages</h2>
+  return `<h2>Réglages</h2><p class="hint" style="margin:-6px 0 10px">Version de l'appli : ${APP_V} (tri, favoris, import PDF par OCR)</p>
   <h3 class="st">Apparence</h3>
   <span class="plab">Thème</span><div class="prow">${ch('theme','auto','Automatique')}${ch('theme','light','Clair')}${ch('theme','dark','Sombre')}</div>
   <span class="plab">Couleur d'accent</span><div class="prow">${sw('acc',ACC,c=>c[0])}${custom('p-acc','acc',accPair()[0])}</div>
@@ -1145,7 +1146,7 @@ async function printSong(s){toast('Préparation du PDF…');try{await loadScript
   const np=doc.getNumberOfPages();for(let k=1;k<=np;k++){doc.setPage(k);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(grey);doc.text(latin(s.title)+'  -  '+k+'/'+np,W-M,292,{align:'right'})}
   const name=(latin(s.title).replace(/[^A-Za-z0-9 _-]/g,'').trim()||'partition')+'.pdf';const r=await dl(name,doc.output('arraybuffer'));
   if(r==='ok')toast('PDF prêt : ouvre-le puis touche Imprimer');else if(r==='none')toast('Le PDF ne peut pas être enregistré dans cette vue');}
-if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.(ai|site|com)|claudeusercontent|anthropic/.test(location.hostname)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.(ai|site|com)|claudeusercontent|anthropic/.test(location.hostname)){navigator.serviceWorker.register('sw.js').catch(()=>{});let _rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_rl||!window.__hadSW)return;_rl=true;location.reload()});window.__hadSW=!!navigator.serviceWorker.controller}
 /* ---------- partage ---------- */
 const SH={url:'',file:null,list:[],got:null};
 const b64u=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
