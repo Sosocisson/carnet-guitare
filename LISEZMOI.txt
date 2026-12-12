@@ -27,3 +27,18 @@ Un recueil de 36 pages prend quelques minutes : laisse l'écran allumé. Vérifi
 NOUVEAU : tri et favoris dans « Mes chansons ».
 Étoile ☆ sur chaque fiche (et sur la fiche ouverte), filtre « ★ Favoris », et menu « Trier » :
 titre A→Z / Z→A, artiste, favoris d'abord, ajoutées récemment, plus jouées, jouées récemment, plus faciles, niveau d'apprentissage.
+
+NOUVEAU (décembre 2026) : lecture des partitions beaucoup plus fidèle.
+- Chaque accord est repéré directement dans l'image (plus aucun C, G ou F oublié), lu plusieurs fois et vérifié.
+- Les accords sont placés sur la lettre exacte où ils se trouvent dans la partition.
+- Tu peux choisir plusieurs PDF d'un coup dans « Importer des PDF » ; un recueil est découpé en une fiche par chanson.
+Remplace tous les fichiers du dossier en ligne par ceux-ci (nouveau fichier : ocrsheet.js).
+
+NOUVEAU (décembre 2026) : accords propres à chaque chanson.
+- Dans une chanson (ou en la modifiant), touche un accord > « Modifier pour cette chanson » : tu changes le doigté
+  rien que pour cette fiche. La bibliothèque « Tous les accords » et les autres chansons ne bougent pas.
+  « Revenir à l'original » annule le changement. Un petit ✎ marque les accords modifiés.
+- En modifiant une chanson : « Mes accords » (ceux créés dans la page Accords) s'ajoutent d'un toucher,
+  ils sont aussi proposés dans la saisie, et « Dessiner un accord » crée un accord uniquement pour cette chanson.
+- Les accords modifiés sont conservés dans l'export, le PDF et le partage de la chanson.
+Remplace tous les fichiers du dossier en ligne par ceux-ci.

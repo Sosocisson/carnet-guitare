@@ -1,5 +1,5 @@
-const V='carnet-guitare-v12';
-const CORE=['./','index.html','pdfsong.js','pdf.min.js','pdf.worker.min.js','jspdf.umd.min.js','manifest.webmanifest','icon-32.png','icon-64.png','icon-180.png','icon-192.png','icon-512.png'];
+const V='carnet-guitare-v14';
+const CORE=['./','index.html','pdfsong.js','ocrsheet.js','pdf.min.js','pdf.worker.min.js','jspdf.umd.min.js','manifest.webmanifest','icon-32.png','icon-64.png','icon-180.png','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>Promise.all(CORE.map(u=>fetch(new Request(u,{cache:'reload'})).then(r=>r.ok&&c.put(u,r)).catch(()=>{})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 /* Fichiers de l'appli : toujours la version en ligne d'abord (mise à jour immédiate), la copie gardée sert hors connexion.

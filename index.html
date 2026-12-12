@@ -301,6 +301,7 @@ body.stage #app{margin-left:0}
 </style>
 <main id="app"></main>
 <script src="pdfsong.js"></script>
+<script src="ocrsheet.js"></script>
 <div class="metp" id="metp" hidden role="dialog" aria-label="Métronome">
   <div class="mh"><b>Métronome</b><button class="btn" id="metx" aria-label="Fermer le métronome">✕</button></div>
   <div class="mdots" id="mdots"></div>
@@ -378,7 +379,12 @@ function parse(n){const m=/^([A-G])([#b]?)([^/*]*)(?:\/([A-G][#b]?))?(\*?)$/.exe
   const s=(SEMI[m[1]]+(m[2]==='#'?1:m[2]==='b'?11:0))%12;return {s,q,bass:m[4]||'',root:m[1]+m[2],star:m[5]||''}}
 function tr(n,t){if(!t)return n;const p=parse(n);if(!p)return n;const b=p.bass?'/'+tr(p.bass,t):'';return NOTES[(p.s+t+120)%12]+p.q+b+p.star}
 const cache={};
-function getChord(name){const nm=String(name).replace('*','');if(MY.chords[nm])return MY.chords[nm];let base=nm.split('/')[0];if(MY.chords[base])return MY.chords[base];const pp=parse(base);if(pp&&!RAW[base])base=pp.root+pp.q;if(cache[base]!==undefined)return cache[base];
+let CDX=null;
+/* accords propres à la chanson ouverte (song.cd) : prioritaires, et jamais écrits dans la bibliothèque commune */
+function curCD(){if(CDX)return CDX;try{if(draft&&(route==='nouvelle'||route.startsWith('e-')))return draft.cd||null;if(route.startsWith('s-')){const s=songs.find(x=>'s-'+x.id===route);return s&&s.cd||null}}catch(e){}return null}
+function songCtx(){try{if(draft&&(route==='nouvelle'||route.startsWith('e-')))return {o:draft,live:false};if(route.startsWith('s-')){const s=cur();if(s)return {o:s,live:true}}}catch(e){}return null}
+function getChord(name){const nm=String(name).replace('*','');const cd=curCD();if(cd){if(cd[nm])return cd[nm];const b0=nm.split('/')[0];if(cd[b0])return cd[b0]}
+  if(MY.chords[nm])return MY.chords[nm];let base=nm.split('/')[0];if(MY.chords[base])return MY.chords[base];const pp=parse(base);if(pp&&!RAW[base])base=pp.root+pp.q;if(cache[base]!==undefined)return cache[base];
   let r=null;if(RAW[base])r={f:arr(RAW[base][0]),fi:arr(RAW[base][1])};
   else{const p=parse(base);if(p){const c=[];
     if(ESH[p.q])c.push(gen(ESH[p.q],(p.s-4+12)%12));if(ASH[p.q])c.push(gen(ASH[p.q],(p.s-9+12)%12));
@@ -405,7 +411,7 @@ function svg(name){const c=getChord(name);const L=String(name)[0];
 const FRN={C:'Do',D:'Ré',E:'Mi',F:'Fa',G:'Sol',A:'La',B:'Si'};
 const acf_=x=>x==='#'?'♯':x==='b'?'♭':'';
 function frName(n){const m=/^([A-G])([#b]?)([^/]*)(?:\/([A-G])([#b]?))?$/.exec(String(n).replace('*',''));if(!m)return '';return FRN[m[1]]+acf_(m[2])+m[3].replace(/^M(?!aj)/,'m')+(m[4]?'/'+FRN[m[4]]+acf_(m[5]):'')}
-const card=(n,attr='')=>`<div class="cc" data-c="${esc(n)}" ${attr} tabindex="0" role="button"><b class="r-${esc(n[0])}">${esc(n)}</b><small class="fr">${esc(frName(n))}</small>${svg(n)}</div>`;
+const card=(n,attr='')=>`<div class="cc" data-c="${esc(n)}" ${attr} tabindex="0" role="button"><b class="r-${esc(n[0])}">${esc(n)}</b><small class="fr">${esc(frName(n))}${(curCD()||{})[String(n).replace('*','')]?' ✎':''}</small>${svg(n)}</div>`;
 function miniSvg(name){const c=getChord(String(name).replace('*',''));if(!c)return '';const pos=c.f.filter(v=>v>0),mx=Math.max(0,...pos),mn=pos.length?Math.min(...pos):1,base=mx<=4?1:mn;
   const X=i=>8+(PREF.left?5-i:i)*9,Y=j=>12+j*12.5,col=`var(--r${String(name)[0]})`;let s='<svg class="mini" viewBox="0 0 62 68" aria-hidden="true">';
   for(let j=0;j<=4;j++)s+=`<line x1="8" x2="53" y1="${Y(j)}" y2="${Y(j)}" stroke="currentColor" stroke-opacity=".3" stroke-width="1.2"/>`;
@@ -603,10 +609,9 @@ function playTab(s){stopPlay();const blocks=parseTab(s.tab).filter(x=>x.rows);if
     if(st){const cur=document.createElement('div');cur.className='tcur';cur.style.left=`calc(12px + 1.5em + ${(e.c-+st.dataset.st)*.62}em)`;st.appendChild(cur);if(st.dataset.on!=='1'){document.querySelectorAll('.staff[data-on]').forEach(x=>delete x.dataset.on);st.dataset.on='1';const r=st.getBoundingClientRect();if(r.top<170||r.bottom>innerHeight-120)st.scrollIntoView({block:'center',behavior:'smooth'})}}
     $('#nowc').textContent=e.notes.length?e.notes.map(([si,f])=>'EADGBe'[si]+f).join(' '):'·';$('#nows').textContent='Tablature · portée '+(e.bi+1)+'/'+blocks.length;k++};
   tick();P.timer=setInterval(tick,dt)}
-function tidy(d){if(d.lyrics){let L=d.lyrics.replace(/\r/g,'').split('\n').map(l=>l.replace(/\s+$/,'').replace(/^\s+/,'').replace(/\](\s+)(?=[^\s\[])/g,']').replace(/(\S)\s{2,}(?=\S)/g,'$1 ').replace(/^`+$/,''));
+function tidy(d){if(d.lyrics){let L=d.lyrics.replace(/\r/g,'').split('\n').map(l=>l.replace(/(\[[^\]]+\])(\s+)(?=[^\s\[])/g,'$2$1').replace(/\s+$/,'').replace(/^\s+/,'').replace(/(\S)\s{2,}(?=\S)/g,'$1 ').replace(/^`+$/,''));
     L=L.map(l=>{if(!/^##/.test(l))return l;let n=l.replace(/^##\s*/,'').replace(/\s*:\s*$/,'').trim();n=n.replace(/^pr[ée][\s-]?refrain/i,'Pré-refrain').replace(/^refain/i,'Refrain');return '## '+n.charAt(0).toUpperCase()+n.slice(1)});
     const out=[];for(const l of L){const prev=out[out.length-1];
-      if(l&&prev&&!l.includes('[')&&!/^##/.test(l)&&!/^##/.test(prev)&&/^[a-zà-ÿ(]/.test(l)&&l.length<=26&&!/[.!?;:]$/.test(prev)&&!/^\(.*\)$/.test(prev)){out[out.length-1]=prev+' '+l;continue}
       if(!l&&(!prev||/^##/.test(prev)||prev===''))continue;
       if(/^##/.test(l)&&prev!==undefined&&prev!=='')out.push('');out.push(l)}
     while(out.length&&!out[out.length-1])out.pop();d.lyrics=out.join('\n')}
@@ -643,7 +648,7 @@ function toggleFav(id){const x=songs.find(y=>y.id===id);if(!x)return;x.fav=!x.fa
 function viewList(){const q=filt.q.toLowerCase();const sortMode=PREF.sort||'az';
   const list=sortSongs(songs.filter(s=>(!filt.st||s.status===filt.st)&&(!filt.fav||s.fav)&&(!q||(s.title+' '+s.artist).toLowerCase().includes(q))),sortMode);
   return `<section class="band"><div class="wrap">
-  <div class="hd"><h1>Mes chansons</h1><div class="bar" style="margin:0"><a class="btn pri" href="#nouvelle">+ Nouvelle</a><label class="btn" for="pdfin">Importer mon PDF</label><input type="file" id="pdfin" accept="application/pdf,.pdf" hidden><button class="btn" id="impweb">Coller depuis internet</button><button class="btn" id="receive">Recevoir</button><button class="btn ${filt.sel?'on':''}" id="selmode">${filt.sel?'Terminer':'Sélectionner'}</button></div></div>
+  <div class="hd"><h1>Mes chansons</h1><div class="bar" style="margin:0"><a class="btn pri" href="#nouvelle">+ Nouvelle</a><label class="btn" for="pdfin">Importer des PDF</label><input type="file" id="pdfin" accept="application/pdf,.pdf" multiple hidden><button class="btn" id="impweb">Coller depuis internet</button><button class="btn" id="receive">Recevoir</button><button class="btn ${filt.sel?'on':''}" id="selmode">${filt.sel?'Terminer':'Sélectionner'}</button></div></div>
   ${filt.sel?`<div class="selbar"><span>${filt.pick.length} sélectionnée${filt.pick.length>1?'s':''}</span><button class="btn" id="selall">Tout sélectionner</button><button class="btn" id="selshare" ${filt.pick.length?'':'disabled'}>Partager</button><button class="btn danger" id="seldel" ${filt.pick.length?'':'disabled'}>Supprimer</button></div>`:''}
   <div class="bar"><input type="search" id="q" placeholder="Chercher un titre ou un artiste" value="${esc(filt.q)}">
   ${[['','Toutes'],...Object.entries(STAT)].map(([k,v])=>`<button class="chip ${filt.st===k?'on':''}" data-st="${k}">${v}</button>`).join('')}
@@ -660,7 +665,7 @@ function viewChords(){const roots=acf.sharp?NOTES:['C','D','E','F','G','A','B'];
   return `<section class="band"><div class="wrap"><div class="hd"><h1>Tous les accords</h1></div>
   <div class="bar">${[['all','Tous'],...QUAL.map(k=>[k,QLAB[k]])].map(([k,v])=>`<button class="chip ${acf.q===k?'on':''}" data-qf="${k}">${v}</button>`).join('')}
   <button class="chip ${acf.sharp?'on':''}" id="sharp">Avec dièses et bémols</button></div>
-  <p class="hint">Touche un accord pour l'agrandir et l'écouter. Les chiffres = les doigts (1 index, 2 majeur, 3 annulaire, 4 auriculaire), ○ corde à vide, × corde à ne pas jouer.</p>
+  <p class="hint">Ici, c'est ta bibliothèque. Dans une chanson, tu peux ajouter ces accords puis les ajuster pour cette chanson seulement. Touche un accord pour l'agrandir et l'écouter. Les chiffres = les doigts (1 index, 2 majeur, 3 annulaire, 4 auriculaire), ○ corde à vide, × corde à ne pas jouer.</p>
   <h2 class="rsec" style="margin-top:22px">Mes accords</h2><div class="g" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin-bottom:26px">${Object.keys(MY.chords).map(n=>card(n)).join('')}<button class="cc newc" id="newchord"><b style="color:var(--acc)">+</b><small class="fr">Créer un accord</small></button></div>
   <h2 class="rsec" style="margin-top:0">Bibliothèque</h2>
   <div class="lib">${roots.map(r=>`<div class="row"><div class="L r-${r[0]}">${r}<div style="font-size:14px;font-weight:600;color:var(--mute)">${r.length===1?FR[r]:''}</div></div><div class="g">${(q==='__'?[]:QUAL.filter(k=>acf.q==='all'||k===acf.q)).map(k=>card(r+k)).join('')}</div></div>`).join('')}</div>
@@ -713,7 +718,7 @@ function viewSong(s){const sound=s.capo?tr(s.key||s.chords[0]||'C',s.capo):'';
   </div></section>`}
 let draft=null;
 function viewEdit(){const d=draft;const n=nSlots(d.sig,d.strum);const sl=padP(d.sig,d.strum);
-  const all=[];NOTES.forEach(r=>[...QUAL,'maj7','sus2'].forEach(q=>all.push(r+q)));
+  const all=[];NOTES.forEach(r=>[...QUAL,'maj7','sus2'].forEach(q=>all.push(r+q)));const mine=Object.keys(MY.chords).filter(c=>!d.chords.includes(c));Object.keys(MY.chords).concat(Object.keys(d.cd||{})).forEach(c=>{if(!all.includes(c))all.unshift(c)});
   return `<section class="band"><div class="wrap"><div class="hd"><h1>${d.isNew?'Nouvelle chanson':'Modifier la fiche'}</h1>${d.isNew?'<button class="btn pri" id="impweb">Importer depuis internet</button>':''}</div>
   <div class="form">
    <div class="fg"><div class="f" style="grid-column:span 2"><label for="f-title">Titre</label><input id="f-title" value="${esc(d.title)}" placeholder="Titre de la chanson"></div>
@@ -727,7 +732,9 @@ function viewEdit(){const d=draft;const n=nSlots(d.sig,d.strum);const sl=padP(d.
    <div class="box"><h2>Accords de la chanson</h2>
     <div class="chips" id="cchips">${d.chords.map((c,i)=>`<span class="cchip r-${esc(c[0])}">${esc(c)}<button data-rm="${i}" aria-label="Retirer ${esc(c)}">×</button></span>`).join('')}</div>
     <div class="bar"><input id="f-add" list="allc" placeholder="Ajouter un accord (ex. Am, F#m, G/B)" style="flex:1 1 220px;min-height:44px;border-radius:12px;border:1px solid var(--line);padding:0 12px;font-size:16px;background:var(--bg)"><datalist id="allc">${all.map(c=>`<option value="${c}">`).join('')}</datalist>
-     <button class="btn" id="addc">Ajouter</button><button class="btn" id="detc">Trouver depuis les paroles</button></div>
+     <button class="btn" id="addc">Ajouter</button><button class="btn" id="detc">Trouver depuis les paroles</button><button class="btn" id="newsongchord">Dessiner un accord</button></div>
+    ${mine.length?`<p class="hint" style="margin:10px 0 6px">Mes accords : touche pour ajouter à la chanson</p><div class="chips">${mine.map(c=>`<button class="chip" data-addmine="${esc(c)}">+ ${esc(c)}</button>`).join('')}</div>`:''}
+    <p class="hint" style="margin:10px 0 0">Touche un accord ci-dessous pour le modifier : le changement ne concerne que cette chanson, ta bibliothèque d'accords reste intacte.</p>
     <div class="strip" style="margin-top:14px">${d.chords.map(c=>card(c)).join('')}</div></div>
    <div class="box"><h2>Rythmique</h2>
     <div class="ctl" style="margin:0 0 12px"><select id="f-sig" aria-label="Mesure">${['4/4','3/4','6/8'].map(x=>`<option ${x===d.sig?'selected':''}>${x}</option>`).join('')}</select>
@@ -768,13 +775,13 @@ function ceSvg(){const {f,base}=CE;const fi=autoFi(f);const X=i=>34+(PREF.left?5
     for(let j=0;j<5;j++)s+=`<rect data-ce-cell="${i},${j}" x="${X(i)-16}" y="${Y(j)}" width="32" height="40" fill="transparent" rx="6"/>`}
   for(let i=0;i<6;i++){const v=f[i];if(v>0&&v-base>=0&&v-base<5){const y=Y(v-base)+20;s+=`<circle cx="${X(i)}" cy="${y}" r="13" fill="var(--acc)" pointer-events="none"/><text x="${X(i)}" y="${y+5}" font-size="13" font-weight="700" text-anchor="middle" fill="#fff" pointer-events="none">${fi[i]||''}</text>`}}
   return s+'</svg>'}
-function ceModal(){const nm=$('#ce-n');if(nm)CE.name=nm.value;modal(`<h2>${CE.orig?'Modifier l’accord':'Créer un accord'}</h2>
+function ceModal(){const nm=$('#ce-n');if(nm&&$('#ov').classList.contains('show'))CE.name=nm.value;modal(`<h2>${CE.song?'Accord pour cette chanson':CE.orig?'Modifier l’accord':'Créer un accord'}</h2>${CE.song?'<p class="hint" style="margin-top:-6px">Ne change que cette chanson, pas ta bibliothèque d\'accords.</p>':''}
   <div class="f"><label for="ce-n">Nom de l'accord (ex. Cadd9, Em7, Dsus2)</label><input id="ce-n" value="${esc(CE.name)}" autocomplete="off"></div>
   <p class="hint">Touche une case pour poser un doigt (retouche pour l'enlever). Touche au-dessus d'une corde pour la passer à vide ○ ou muette ×. Les numéros de doigts se placent tout seuls.</p>
   <div class="ced">${ceSvg()}</div>
   <div class="ctl" style="justify-content:center"><span>Case de départ</span><button class="btn" id="ce-b-">−</button><b style="min-width:2ch;text-align:center">${CE.base}</b><button class="btn" id="ce-b+">+</button><button class="btn" id="ce-play">▶ Écouter</button></div>
   <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap"><button class="btn pri" id="ce-save">Enregistrer</button><button class="btn" data-close>Annuler</button></div>`)}
-function reModal(){const a=$('#re-n'),b=$('#re-d');if(a)RE.n=a.value;if(b)RE.d=b.value;const n=nSlots(RE.sig,RE.p),sl=padP(RE.sig,RE.p);
+function reModal(){const sh=$('#ov').classList.contains('show'),a=sh&&$('#re-n'),b=sh&&$('#re-d');if(a)RE.n=a.value;if(b)RE.d=b.value;const n=nSlots(RE.sig,RE.p),sl=padP(RE.sig,RE.p);
   modal(`<h2>${MY.rhythms.some(r=>r.id===RE.id)?'Modifier la rythmique':'Créer une rythmique'}</h2>
   <div class="f"><label for="re-n">Nom</label><input id="re-n" value="${esc(RE.n)}" placeholder="ex. Mon refrain" autocomplete="off"></div>
   <div class="ctl"><select id="re-sig" aria-label="Mesure">${['4/4','3/4','6/8'].map(x=>`<option ${x===RE.sig?'selected':''}>${x}</option>`).join('')}</select>
@@ -785,9 +792,10 @@ function reModal(){const a=$('#re-n'),b=$('#re-d');if(a)RE.n=a.value;if(b)RE.d=b
   <p class="legend">Touche une case pour passer de · à ↓ puis ↑ puis ✕.</p>
   <div class="f"><label for="re-d">Description (facultatif)</label><input id="re-d" value="${esc(RE.d||'')}" placeholder="ex. pour les couplets calmes"></div>
   <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap"><button class="btn" id="re-play">▶ Écouter</button><button class="btn pri" id="re-save">Enregistrer</button><button class="btn" data-close>Annuler</button></div>`)}
-function chordModal(n){const cur=songs.find(s=>'s-'+s.id===location.hash.slice(1));const capo=cur?(vs.t===cur.capo&&cur.capo?0:cur.capo):0;
+function chordModal(n){const sc=songCtx(),nk=String(n).replace('*',''),own=sc&&sc.o.cd&&sc.o.cd[nk],cur=songs.find(s=>'s-'+s.id===location.hash.slice(1));const capo=cur?(vs.t===cur.capo&&cur.capo?0:cur.capo):0;
   modal(`<div class="big"><div>${svg(n)}</div><div><h2 class="r-${esc(n[0])}" style="font-size:48px">${esc(n)}</h2><p style="color:var(--mute);font-size:20px;margin:4px 0 0">En français : <b style="color:var(--head)">${esc(frName(n))}</b></p><p>Notes : <b>${chordNotes(n)}</b></p>
-  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-play="${esc(n)}" data-capo="${capo}">▶ Écouter</button><button class="btn" data-arp="${esc(n)}" data-capo="${capo}">Note par note</button>${MY.chords[n]?`<button class="btn" data-ced="${esc(n)}">Modifier</button><button class="btn" data-cdel="${esc(n)}">Supprimer</button>`:`<button class="btn" data-ccopy="${esc(n)}">Créer ma version</button>`}</div></div></div>`);strum(n,'D',capo)}
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-play="${esc(n)}" data-capo="${capo}">▶ Écouter</button><button class="btn" data-arp="${esc(n)}" data-capo="${capo}">Note par note</button>${sc?(sc.live&&vs.t?'':`<button class="btn" data-sced="${esc(nk)}">Modifier pour cette chanson</button>`)+(own?`<button class="btn" data-screset="${esc(nk)}">Revenir à l'original</button>`:''):MY.chords[n]?`<button class="btn" data-ced="${esc(n)}">Modifier</button><button class="btn" data-cdel="${esc(n)}">Supprimer</button>`:`<button class="btn" data-ccopy="${esc(n)}">Créer ma version</button>`}</div>
+  ${sc?`<p class="hint" style="margin-top:10px">${sc.live&&vs.t?'Remets la transposition à 0 pour modifier un accord. ':''}${own?'Version personnalisée pour cette chanson. ':''}Un changement ici ne touche que cette chanson, jamais ta bibliothèque d\'accords.</p>`:''}</div></div>`);strum(n,'D',capo)}
 
 /* ---------- rythmiques ---------- */
 const RF={lvl:'all',bpm:80,ch:'G'};
@@ -907,7 +915,7 @@ document.addEventListener('change',e=>{const id=e.target.id;
   if(id==='sortby'){PREF.sort=e.target.value;savePrefs();rerender()}
   if(id==='vst'){cur().status=e.target.value;save(cur());rerender()}
   if(id==='ta'||id==='tb'){vs[id]=e.target.value;const s=cur();const r=$('#trec');if(r)r.textContent='Record : '+(((s.practice||{})[(vs.ta||s.chords[0])+'-'+(vs.tb||s.chords[1])])||0)}
-  if(id==='pdfin'){const f=e.target.files[0];e.target.value='';if(f)importPdf(f)}
+  if(id==='pdfin'){const fs=[...e.target.files];e.target.value='';if(fs.length)importPdfs(fs)}
   if(id==='upx'){const f=e.target.files[0];e.target.value='';if(f)f.text().then(t=>{try{const d=JSON.parse(t);mergeIn(Array.isArray(d)?d:d.songs||[]);if(d.prefs){Object.assign(PREF,d.prefs);applyPrefs();savePrefs()}if(d.mine){MY={chords:{},rhythms:[],...d.mine};saveMine()}closeModal()}catch(err){toast('Ce fichier n\'est pas une sauvegarde du carnet')}})}
   if(id==='pch')vs.ch=e.target.value;
   if(id==='re-sig'){RE.sig=e.target.value;if(RE.sig!=='4/4'&&RE.p.length>6)RE.p=RE.p.slice(0,6);reModal()}
@@ -945,13 +953,16 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-ce-top],[d
   if(t.dataset.ceTop!==undefined){const i=+t.dataset.ceTop;CE.f[i]=CE.f[i]===0?-1:0;ceModal();return}
   if(t.dataset.ceCell!==undefined){const [i,j]=t.dataset.ceCell.split(',').map(Number);const v=CE.base+j;CE.f[i]=CE.f[i]===v?0:v;ceModal();return}
   if(t.dataset.pick!==undefined){e.preventDefault();const k=t.dataset.pick;filt.pick=filt.pick.includes(k)?filt.pick.filter(x=>x!==k):[...filt.pick,k];rerender();return}
+  if(id==='newsongchord'){CE={name:'',f:[0,0,0,0,0,0],base:1,song:true};ceModal();return}
+  if(t.dataset.sced){const n=t.dataset.sced;const c=getChord(n)||{f:[0,0,0,0,0,0]};const pos=c.f.filter(v=>v>0);const mx=Math.max(0,...pos),mn=pos.length?Math.min(...pos):1;CE={name:n,orig:n,song:true,f:[...c.f],base:mx<=4?1:mn};ceModal();return}
+  if(t.dataset.screset){const sc=songCtx(),n=t.dataset.screset;if(sc&&sc.o.cd){delete sc.o.cd[n];if(!Object.keys(sc.o.cd).length)delete sc.o.cd;if(sc.live)save(sc.o)}closeModal();rerender();toast('Accord « '+n+' » remis comme à l\'origine');return}
   if(id==='newchord'){CE={name:'',f:[0,0,0,0,0,0],base:1};ceModal();return}
   if(t.dataset.ccopy||t.dataset.ced){const n=t.dataset.ccopy||t.dataset.ced;const c=getChord(n)||{f:[0,0,0,0,0,0]};const pos=c.f.filter(v=>v>0);const mx=Math.max(0,...pos),mn=pos.length?Math.min(...pos):1;CE={name:t.dataset.ced?n:n,orig:t.dataset.ced?n:'',f:[...c.f],base:mx<=4?1:mn};ceModal();return}
   if(t.dataset.cdel){const n=t.dataset.cdel;confirmBox('Supprimer l\'accord « '+n+' » ?','Il disparaîtra de « Mes accords ».','cdelok',n);return}
   if(id==='cdelok'){delete MY.chords[t.dataset.arg];saveMine();closeModal();rerender();toast('Accord supprimé');return}
   if(id==='ce-b-'||id==='ce-b+'){CE.base=Math.max(1,Math.min(15,CE.base+(id==='ce-b+'?1:-1)));ceModal();return}
   if(id==='ce-play'){const a=ac();CE.f.forEach((v,i)=>{if(v>=0)pluck(440*2**((OPEN[i]+v-69)/12),a.currentTime+.02+i*.03,.16)});return}
-  if(id==='ce-save'){const n=($('#ce-n').value||'').trim();if(!n){toast('Donne un nom à ton accord');return}if(!CE.f.some(v=>v>=0)){toast('Place au moins une corde');return}if(CE.orig&&CE.orig!==n)delete MY.chords[CE.orig];MY.chords[n]={f:[...CE.f],fi:autoFi(CE.f)};saveMine();closeModal();rerender();toast('Accord « '+n+' » enregistré');return}
+  if(id==='ce-save'){const n=($('#ce-n').value||'').trim();if(!n){toast('Donne un nom à ton accord');return}if(!CE.f.some(v=>v>=0)){toast('Place au moins une corde');return}if(CE.song){const sc=songCtx();if(!sc){closeModal();return}const o=sc.o;o.cd=o.cd||{};o.cd[n]={f:[...CE.f],fi:autoFi(CE.f)};if(!o.chords.includes(n))o.chords.push(n);if(sc.live)save(o);closeModal();rerender();toast('Accord « '+n+' » enregistré pour cette chanson');return}if(CE.orig&&CE.orig!==n)delete MY.chords[CE.orig];MY.chords[n]={f:[...CE.f],fi:autoFi(CE.f)};saveMine();closeModal();rerender();toast('Accord « '+n+' » enregistré');return}
   if(id==='newrhy'){RE={n:'',p:'D-DU-UDU',sig:'4/4',lvl:1,d:''};reModal();return}
   if(t.dataset.red){const r=MY.rhythms.find(x=>x.id===t.dataset.red);if(r){RE={...r};reModal()}return}
   if(t.dataset.rdel){const r=MY.rhythms.find(x=>x.id===t.dataset.rdel);confirmBox('Supprimer « '+(r?r.n:'')+' » ?','Cette rythmique disparaîtra de ta liste.','rdelok',t.dataset.rdel);return}
@@ -988,7 +999,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-ce-top],[d
   }
   if(draft){
     if(t.dataset.rm!==undefined){draft.chords.splice(+t.dataset.rm,1);rerender()}
-    if(id==='addc'){const v=$('#f-add').value.trim();if(!parse(v)){toast('Accord non reconnu : écris par ex. Am, F#m, Bb7, G/B');return}if(!draft.chords.includes(v))draft.chords.push(v);rerender()}
+    if(id==='addc'){let v=$('#f-add').value.trim();if(!v){toast('Écris le nom d\'un accord, ou touche un de « Mes accords »');return}v=v[0].toUpperCase()+v.slice(1);if(!parse(v)&&!MY.chords[v]&&!(draft.cd&&draft.cd[v])){CE={name:v,f:[0,0,0,0,0,0],base:1,song:true};toast('Accord inconnu : dessine-le pour cette chanson');ceModal();return}if(!draft.chords.includes(v))draft.chords.push(v);rerender()}
+    if(t.dataset.addmine!==undefined){if(!draft.chords.includes(t.dataset.addmine))draft.chords.push(t.dataset.addmine);rerender()}
     if(id==='detc'){const d=detect(draft.lyrics);d.forEach(c=>{if(!draft.chords.includes(c))draft.chords.push(c)});toast(d.length?d.length+' accord(s) trouvé(s)':'Aucun accord entre crochets dans les paroles');rerender()}
     if(t.dataset.ins!==undefined){const v=t.dataset.ins;insertAt($('#f-lyr'),v.startsWith('#')?'\n## ':'['+v+']')}
     if(id==='conv'){draft.lyrics=convertAbove(draft.lyrics);detect(draft.lyrics).forEach(c=>{if(!draft.chords.includes(c))draft.chords.push(c)});rerender();toast('Paroles converties')}
@@ -998,7 +1010,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-ce-top],[d
     if(id==='plyr'){insertAt($('#f-tab'),'\nP|'+' '.repeat(2));toast('Écris les paroles après P| : chaque lettre se place sous la colonne au-dessus')}
     if(id==='tidy'||id==='tidy2'){tidy(draft);rerender();toast('Mise en page nettoyée')}
     if(id==='save'){if(!draft.title.trim()){toast('Donne un titre à la chanson');$('#f-title').focus();return}
-      const o={...draft};delete o._h;delete o.isNew;o.capo=+o.capo;o.bpm=+o.bpm||90;o.diff=+o.diff;o.sample=0;
+      const o={...draft};delete o._h;delete o.isNew;if(o.cd){const k=o.chords.map(c=>String(c).replace('*',''));Object.keys(o.cd).forEach(n=>{if(!k.includes(n))delete o.cd[n]});if(!Object.keys(o.cd).length)delete o.cd}o.capo=+o.capo;o.bpm=+o.bpm||90;o.diff=+o.diff;o.sample=0;
       const i=songs.findIndex(x=>x.id===o.id);if(i>=0)songs[i]=o;else songs.unshift(o);if(save(o)){draft=null;location.hash='s-'+o.id}}
     if(id==='del')modal(`<h2>Supprimer « ${esc(draft.title)} » ?</h2><p>La fiche sera effacée de cet iPad.</p><div style="display:flex;gap:8px"><button class="btn pri" id="delok">Supprimer</button><button class="btn" data-close>Garder</button></div>`)}
   if(id==='delok'){songs=songs.filter(x=>x.id!==draft.id);save(draft.id);closeModal();draft=null;location.hash='chansons'}
@@ -1030,7 +1042,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-ce-top],[d
   if(id==='tlyr'&&s){vs.tlyr=!vs.tlyr;rerender();return}
   if(t.dataset.view&&s){vs.view=t.dataset.view;stopPlay();rerender();return}
   if(id==='tgo'&&s){trainer(s,t);return}
-  if(id==='pdfok'){const pick=[...document.querySelectorAll('[data-fi]')].filter(x=>x.checked).map(x=>window._found[+x.dataset.fi]);const now=Date.now().toString(36);const add=pick.map((f,i)=>tidy({...f,id:'p'+now+i}));songs.unshift(...add);save(add);closeModal();filt={q:'',st:'',sel:false,pick:[]};rerender();toast(add.length+' chanson'+(add.length>1?'s ajoutées':' ajoutée')+' à ton carnet');return}
+  if(id==='pdfok'){const pick=[...document.querySelectorAll('[data-fi]')].filter(x=>x.checked).map(x=>window._found[+x.dataset.fi]);const now=Date.now().toString(36);const add=pick.map((f,i)=>{const d=tidy({...f,id:'p'+now+i});delete d._file;delete d._diag;return d});songs.unshift(...add);save(add);closeModal();filt={q:'',st:'',sel:false,pick:[]};rerender();toast(add.length+' chanson'+(add.length>1?'s ajoutées':' ajoutée')+' à ton carnet');return}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();if((e.key==='Enter'||e.key===' ')&&e.target.classList?.contains('cc')){e.preventDefault();chordModal(e.target.dataset.c)}if(e.key==='Enter'&&e.target.id==='f-add'){e.preventDefault();$('#addc').click()}});
 addEventListener('touchstart',()=>{if(vs.scroll){/* le doigt reprend la main */}},{passive:true});
@@ -1038,46 +1050,68 @@ addEventListener('touchstart',()=>{if(vs.scroll){/* le doigt reprend la main */}
 function libURL(src){const e=document.getElementById('lib-'+src);return e?URL.createObjectURL(new Blob([e.textContent],{type:'text/javascript'})):src}
 function loadScript(src){return new Promise((ok,ko)=>{if(document.querySelector('script[data-s="'+src+'"]')){ok();return}const s=document.createElement('script');s.src=libURL(src);s.dataset.s=src;s.onload=ok;s.onerror=ko;document.head.appendChild(s)})}
 function mergeIn(list){const add=[];list.forEach(x=>{if(!x||!x.title)return;x={...x};if(!x.id||!SAFE.test(x.id))x.id='i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);delete x.synced;const i=songs.findIndex(y=>y.id===x.id);if(i>=0)songs[i]=x;else songs.push(x);add.push(x)});save(add);rerender();toast(add.length+' fiche(s) importée(s)')}
-async function importPdf(file){modal('<h2>Lecture de ton PDF</h2><p class="hint" id="pst2">Ouverture du fichier…</p><div class="prog"><i id="pbar"></i></div>');
+async function importPdfs(files){const n=files.length;
+  modal('<h2>Lecture '+(n>1?'de tes '+n+' PDF':'de ton PDF')+'</h2><p class="hint" id="pst1"></p><p class="hint" id="pst2">Ouverture…</p><div class="prog"><i id="pbar"></i></div>');
+  const ocr={};
   try{await loadScript('pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc=libURL('pdf.worker.min.js');
     const cv=document.createElement('canvas').getContext('2d');cv.font='100px Helvetica, Arial, sans-serif';const mc={};PdfSong.setMeasure(c=>mc[c]??(mc[c]=cv.measureText(c).width/100||.5));
-    const buf=await file.arrayBuffer();
-    const st=(t,pc)=>{const b=$('#pbar'),q=$('#pst2');if(b&&pc!==undefined)b.style.width=pc+'%';if(q&&t)q.textContent=t};
-    const {pages,imgs,failed}=await readPdfSmart(buf,st);
-    if(!$('#pbar'))return;
-    const found=PdfSong.songsFromPages(pages,RHY);window._found=found;
-    await buildTabImgs(found,imgs,pages);
-    if(!found.length){modal('<h2>Aucune chanson trouvée</h2><p>'+(failed?esc(failed):'Je n\'ai pas réussi à lire de chanson dans ce PDF. Si ce sont des photos de mauvaise qualité, ajoute plutôt les pages en photo dans une fiche.')+'</p>');return}
+    const found=[],fails=[];
+    for(let fi=0;fi<n;fi++){if(!$('#pbar'))return;const file=files[fi];
+      const p1=$('#pst1');if(p1)p1.textContent=n>1?'Fichier '+(fi+1)+' sur '+n+' : '+file.name:'';
+      const st=(t,pc)=>{const b=$('#pbar'),q=$('#pst2');if(b&&pc!==undefined)b.style.width=((fi+pc/100)/n*100)+'%';if(q&&t)q.textContent=t};
+      try{const buf=await file.arrayBuffer();
+        const {pages,imgs,failed}=await readPdfSmart(buf,st,ocr);
+        if(failed){fails.push(file.name+' : '+failed);if(!pages.length)continue}
+        const f=PdfSong.songsFromPages(pages,RHY);await buildTabImgs(f,imgs,pages);
+        f.forEach(x=>x._file=file.name);if(!f.length)fails.push(file.name+' : aucune chanson trouvée');found.push(...f)}
+      catch(e){fails.push(file.name+' : '+(e&&e.message||'lecture impossible'))}}
+    if(!$('#pbar'))return;window._found=found;
+    if(!found.length){modal('<h2>Aucune chanson trouvée</h2><p>'+(fails.length?fails.map(esc).join('<br>'):'Je n\'ai pas réussi à lire de chanson dans ce PDF.')+'</p>');return}
     const dup=f=>songs.some(s=>s.title.toLowerCase()===f.title.toLowerCase()&&(s.artist||'').toLowerCase()===(f.artist||'').toLowerCase());
-    modal(`<h2>${found.length} chansons trouvées</h2><p class="hint">Titres, accords, capodastre, rythmique, paroles et tablatures ont été lus dans ton PDF. Décoche ce que tu ne veux pas : tout reste modifiable ensuite.</p>
-      <div class="ilist">${found.map((f,i)=>{const nS=(f.lyrics.match(/^## /gm)||[]).length;return `<label class="irow"><input type="checkbox" data-fi="${i}" ${dup(f)?'':'checked'}><span><b>${esc(f.title)}</b>${f.artist?' · '+esc(f.artist):''}<small>${esc([f.capo?'Capo '+f.capo:'Sans capo',f.chords.slice(0,9).join(' '),nS?nS+' parties':'',f.tab||f.tabImg?'tablature':'',dup(f)?'déjà dans ton carnet':''].filter(Boolean).join(' · '))}</small></span></label>`}).join('')}</div>
+    let lastF='';
+    modal(`<h2>${found.length} chanson${found.length>1?'s':''} trouvée${found.length>1?'s':''}</h2><p class="hint">Une fiche par chanson : titre, accords, capodastre, rythmique, paroles et tablatures. Décoche ce que tu ne veux pas : tout reste modifiable ensuite.</p>${fails.length?`<p class="hint" style="color:var(--warn,#c2410c)">${fails.map(esc).join('<br>')}</p>`:''}
+      <div class="ilist">${found.map((f,i)=>{const nS=(f.lyrics.match(/^## /gm)||[]).length;const hd=n>1&&f._file!==lastF?`<div class="hint" style="margin:6px 0 -2px;font-weight:600">${esc(f._file)}</div>`:'';lastF=f._file;return hd+`<label class="irow"><input type="checkbox" data-fi="${i}" ${dup(f)?'':'checked'}><span><b>${esc(f.title)}</b>${f.artist?' · '+esc(f.artist):''}<small>${esc([f.capo?'Capo '+f.capo:'Sans capo',f.chords.slice(0,9).join(' '),nS?nS+' parties':'',f.tab||f.tabImg?'tablature':'',dup(f)?'déjà dans ton carnet':''].filter(Boolean).join(' · '))}</small></span></label>`}).join('')}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="pdfok">Ajouter au carnet</button><button class="btn" data-close>Annuler</button></div>`)}
-  catch(e){modal('<h2>Lecture impossible</h2><p>'+esc(e&&e.message||'Le fichier n\'a pas pu être lu.')+'</p>')}}
-/* PDF composé d'images (captures, scans) : lecture du texte par OCR, page par page */
+  catch(e){modal('<h2>Lecture impossible</h2><p>'+esc(e&&e.message||'Le fichier n\'a pas pu être lu.')+'</p>')}
+  finally{if(ocr.close)ocr.close()}}
+/* PDF composé d'images (captures, scans) : lecture fidèle page par page (ocrsheet.js) */
 const OCR_JS='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
 function loadImg(src){return new Promise((ok,ko)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=ko;im.src=src})}
-async function readPdfSmart(buf,st){
-  const pages=await PdfSong.readPdf({data:new Uint8Array(buf.slice(0))},pdfjsLib,(n,tt)=>st('Lecture de la page '+n+' sur '+tt,n/tt*100));
+function grayCanvas(im){const c=document.createElement('canvas');c.width=im.w;c.height=im.h;const x=c.getContext('2d');const d=x.createImageData(im.w,im.h);for(let i=0,j=0;i<im.w*im.h;i++,j+=4){d.data[j]=d.data[j+1]=d.data[j+2]=im.gray[i];d.data[j+3]=255}x.putImageData(d,0,0);return c}
+/* deux lecteurs de lignes + un lecteur d'accords (alphabet limité), partagés par tous les fichiers de l'import */
+async function ocrStart(ocr,st){if(ocr.reader)return;
+  if(!window.Tesseract)await loadScript(OCR_JS);
+  const log={logger:m=>{if(m.status&&/loading|initializ/.test(m.status))st('Préparation du lecteur de texte… ('+m.status+')')}};
+  const sch=Tesseract.createScheduler();const nW=Math.min(3,Math.max(1,((navigator.hardwareConcurrency||2)>>1)));
+  for(let k=0;k<nW;k++){const w=await Tesseract.createWorker('fra+eng',1,log);await w.setParameters({tessedit_pageseg_mode:'7',preserve_interword_spaces:'1'});sch.addWorker(w)}
+  const wc=await Tesseract.createWorker('eng',1,log);await wc.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'ABCDEFGMabdgijmsu#/0123456789+()°'});
+  ocr.reader=new OcrSheet.Reader({text:async im=>(await sch.addJob('recognize',grayCanvas(im))).data,chord:async im=>(await wc.recognize(grayCanvas(im))).data});
+  ocr.close=()=>{try{sch.terminate()}catch(e){}try{wc.terminate()}catch(e){}}}
+async function readPdfSmart(buf,st,ocr){
+  const pages=await PdfSong.readPdf({data:new Uint8Array(buf.slice(0))},pdfjsLib,(n,tt)=>st('Lecture de la page '+n+' sur '+tt,n/tt*10));
   const need=[];pages.forEach((p,i)=>{if(p.items.reduce((a,x)=>a+x.s.trim().length,0)<300)need.push(i)});
   const imgs={};if(!need.length)return {pages,imgs};
-  st('Ce PDF contient des images : je lis le texte page par page. La première fois, il faut Internet (téléchargement du lecteur de texte, environ 15 Mo). Ensuite c\'est plus rapide et ça marche hors connexion.',0);
-  let worker;
-  try{if(!window.Tesseract)await loadScript(OCR_JS);
-    worker=await Tesseract.createWorker('fra+eng',1,{logger:m=>{if(m.status&&/loading|initializ/.test(m.status))st('Préparation du lecteur de texte… ('+m.status+')',2)}});
-    await worker.setParameters({tessedit_pageseg_mode:'3',preserve_interword_spaces:'1'})}
+  st('Ce PDF contient des images : je lis chaque ligne et chaque accord. La première fois, il faut Internet (téléchargement du lecteur de texte, environ 15 Mo). Ensuite ça marche hors connexion.',10);
+  try{await ocrStart(ocr,t=>st(t))}
   catch(e){return {pages:[],imgs,failed:'Le lecteur de texte n\'a pas pu être téléchargé. Connecte l\'iPad à Internet puis réessaie (la première fois seulement).'}}
-  const doc=await pdfjsLib.getDocument({data:new Uint8Array(buf.slice(0))}).promise;
-  try{for(let k=0;k<need.length;k++){if(!$('#pbar'))break;const i=need[k];
-    st('Lecture du texte : page '+(k+1)+' sur '+need.length+(need.length>6?' (quelques minutes en tout, laisse l\'écran allumé)':''),5+k/need.length*95);
-    const pg=await doc.getPage(i+1);const v1=pg.getViewport({scale:1}),vp=pg.getViewport({scale:2.6});
-    const cv=document.createElement('canvas');cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);
+  const doc=await pdfjsLib.getDocument({data:new Uint8Array(buf.slice(0))}).promise;const R=ocr.reader;const done=[];
+  for(let k=0;k<need.length;k++){if(!$('#pbar'))break;const i=need[k];
+    st('Lecture des pages en image : '+(k+1)+' sur '+need.length+(need.length>6?' (quelques minutes en tout, laisse l\'écran allumé)':''),10+k/need.length*88);
+    const pg=await doc.getPage(i+1);const v1=pg.getViewport({scale:1});
+    // 288 points par pouce, sans dépasser la taille de dessin autorisée sur iPad
+    const sc=Math.min(4,Math.sqrt(14e6/(v1.width*v1.height)));const vp=pg.getViewport({scale:sc});
+    const cv=document.createElement('canvas');cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);const cx=cv.getContext('2d',{willReadFrequently:true});cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);
     await pg.render({canvasContext:cx,viewport:vp}).promise;
-    const {data}=await worker.recognize(cv);
-    let lines=data.lines;if(!lines||!lines.length){lines=[];(data.blocks||[]).forEach(b=>(b.paragraphs||[]).forEach(p=>(p.lines||[]).forEach(l=>lines.push(l))))}
-    pages[i]=PdfSong.pageFromOcr(lines,cv.width,cv.height,v1.width,v1.height);
+    // le vrai texte du PDF (titre, artiste, capo…) est déjà connu : on ne le relit pas
+    const real=pages[i].items.filter(x=>x.s.trim());
+    const mask=real.map(r=>{const [ax,ay]=vp.convertToViewportPoint(r.x,r.y+r.size),[bx,by]=vp.convertToViewportPoint(r.x+r.w,r.y-r.size*.3);return {x0:Math.min(ax,bx)-3,x1:Math.max(ax,bx)+3,y0:Math.min(ay,by)-3,y1:Math.max(ay,by)+3}});
+    const px=cx.getImageData(0,0,cv.width,cv.height).data;
+    const res=await R.page(px,cv.width,cv.height,{mask,cancel:()=>!$('#pbar')});if(!res)break;
+    done.push([i,res,cv.width,cv.height,real,v1]);
     try{imgs[i]=cv.toDataURL('image/jpeg',.8)}catch(e){}
-    cv.width=cv.height=1;await new Promise(r=>setTimeout(r,0))}}
-  finally{try{await worker.terminate()}catch(e){}}
+    cv.width=cv.height=1;await new Promise(r=>setTimeout(r,0))}
+  // les accords de même forme ont été lus et votés sur tout le document : on fixe les noms maintenant
+  for(const [i,res,w,h,real,v1] of done){R.finish(res);pages[i]=OcrSheet.toPage(res,w,h,v1.width,v1.height,real)}
   return {pages,imgs}}
 async function buildTabImgs(found,imgs,pages){
   for(const f of found){const R=f.tabRegions||[];delete f.tabRegions;if(!R.length)continue;
@@ -1094,7 +1128,7 @@ function trainer(s,btn){if(TR&&TR.on){TR.n++;$('#tcnt').textContent=TR.n;strum(T
       const r=$('#trec');if(r)r.textContent='Record : '+Math.max(n,best);const bb=$('#tgo');if(bb)bb.textContent='▶ Recommencer';toast(n+' changements'+(n>best?' : nouveau record !':''));TR=null}},250)}
 const PAL={C:'#d6336c',D:'#9c36b5',E:'#e03131',F:'#4263eb',G:'#1c7ed6',A:'#e8590c',B:'#2f9e44'};
 const latin=x=>String(x||'').replace(/[’‘]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,'-').replace(/…/g,'...').replace(/œ/g,'oe').replace(/Œ/g,'OE').replace(/[^\x00-\xff]/g,'');
-function drawChord(doc,name,x,y,w,color){const c=getChord(name);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(color);doc.text(latin(name),x+w/2,y+4,{align:'center'});doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor('#71717a');doc.text(latin(frName(name).replace(/♯/g,'#').replace(/♭/g,'b')),x+w/2,y+7.2,{align:'center'});if(!c)return;
+function drawChord(doc,name,x,y,w,color,cd){CDX=cd||{};const c=getChord(name);CDX=null;doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(color);doc.text(latin(name),x+w/2,y+4,{align:'center'});doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor('#71717a');doc.text(latin(frName(name).replace(/♯/g,'#').replace(/♭/g,'b')),x+w/2,y+7.2,{align:'center'});if(!c)return;
   const pos=c.f.filter(v=>v>0),mx=Math.max(0,...pos),mn=pos.length?Math.min(...pos):1,base=mx<=4?1:mn;const x0=x+4,sx=(w-6)/5,y0=y+11.5,fy=4.6,X=i=>x0+(PREF.left?5-i:i)*sx;
   doc.setDrawColor('#8e8e93');doc.setLineWidth(.2);for(let j=0;j<=5;j++)doc.line(x0,y0+j*fy,x0+5*sx,y0+j*fy);for(let i=0;i<6;i++)doc.line(x0+i*sx,y0,x0+i*sx,y0+5*fy);
   if(base===1){doc.setLineWidth(1);doc.setDrawColor('#3a3a3c');doc.line(x0,y0,x0+5*sx,y0);doc.setLineWidth(.2)}else{doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor('#3a3a3c');doc.text(String(base),x0-2.2,y0+fy*.7,{align:'right'})}
@@ -1104,15 +1138,16 @@ function drawStroke(doc,c,cx,cy,color){if(c==='-'){doc.setFillColor('#8e8e93');d
   const d=c==='D'?1:-1;doc.setDrawColor(color);doc.setFillColor(color);doc.setLineWidth(.7);doc.line(cx,cy-3*d,cx,cy+1.2*d);doc.triangle(cx-1.6,cy+1*d,cx+1.6,cy+1*d,cx,cy+3.2*d,'F')}
 async function exportApp(){toast('Préparation de la copie complète…');
   try{const get=f=>{const e=document.getElementById('lib-'+f);if(e)return Promise.resolve(e.textContent);return fetch(f).then(r=>{if(!r.ok)throw new Error(f);return r.text()})};
-    const files=['pdfsong.js','pdf.min.js','pdf.worker.min.js','jspdf.umd.min.js'];
+    const files=['pdfsong.js','pdf.min.js','pdf.worker.min.js','jspdf.umd.min.js','ocrsheet.js'];
     let html=document.getElementById('lib-index.html')?.textContent;if(!html)html=await get('index.html');
-    const [ps,pdf,wk,jp]=await Promise.all(files.map(get));
+    const [ps,pdf,wk,jp,os]=await Promise.all(files.map(get));
     const safe=x=>x.replace(/<\/script/gi,'<\\/script').replace(new RegExp('<'+'!--','g'),'<\\!--');
     const data=JSON.stringify({app:'carnet-guitare',date:today(),songs,prefs:PREF,mine:MY}).replace(/</g,'\\u003c');
     const lib=(id,txt)=>'<scr'+'ipt type="text/plain" id="lib-'+id+'">'+safe(txt)+'</'+'script>';
     let out=html.replace(/<script type="text\/plain" id="lib-[\s\S]*$/,'</body>\n</html>\n').replace(/<script type="application\/json" id="backup-data">[\s\S]*?<\/script>/,'');
     out=out.replace('<script src="pdfsong.js"></'+'script>','<script>'+safe(ps)+'</'+'script>');
-    const tail=lib('pdf.min.js',pdf)+lib('pdf.worker.min.js',wk)+lib('jspdf.umd.min.js',jp)+lib('pdfsong.js',ps)+lib('index.html',html)+'<scr'+'ipt type="application/json" id="backup-data">'+data+'</'+'script>';
+    out=out.replace('<script src="ocrsheet.js"></'+'script>','<script>'+safe(os)+'</'+'script>');
+    const tail=lib('pdf.min.js',pdf)+lib('pdf.worker.min.js',wk)+lib('jspdf.umd.min.js',jp)+lib('pdfsong.js',ps)+lib('ocrsheet.js',os)+lib('index.html',html)+'<scr'+'ipt type="application/json" id="backup-data">'+data+'</'+'script>';
     const at=out.lastIndexOf('</body>');out=out.slice(0,at)+tail+out.slice(at);
     const r=await dl('carnet-guitare-application-'+today()+'.html',out);if(r==='ok')toast('Application exportée avec '+songs.length+' fiches');else if(r==='none')toast('Export indisponible dans cette vue')}
   catch(e){toast('Export impossible : '+(e.message||e))}}
@@ -1123,7 +1158,7 @@ async function printSong(s){toast('Préparation du PDF…');try{await loadScript
   doc.setFont('helvetica','bold');doc.setFontSize(22);doc.setTextColor(ink);doc.text(latin(s.title),M,y+7);y+=11;
   if(s.artist){doc.setFont('helvetica','normal');doc.setFontSize(12);doc.setTextColor(grey);doc.text(latin(s.artist),M,y+3);y+=7}
   doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.setTextColor(s.capo?acc:ink);doc.text(latin([s.capo?'Capodastre case '+s.capo:'Sans capodastre',s.key?'Tonalite '+s.key:'',s.bpm+' BPM - '+s.sig].filter(Boolean).join('     ')),M,y+3);y+=8;
-  if(s.chords.length){const dw=21,gp=3;let x=M;for(const c of s.chords){if(x+dw>W-M){x=M;y+=36}drawChord(doc,c,x,y,dw,col(c));x+=dw+gp}y+=38}
+  if(s.chords.length){const dw=21,gp=3;let x=M;for(const c of s.chords){if(x+dw>W-M){x=M;y+=36}drawChord(doc,c,x,y,dw,col(c),s.cd);x+=dw+gp}y+=38}
   const n=nSlots(s.sig,s.strum),sl=padP(s.sig,s.strum),cs=counts(s.sig,n);need(24);
   doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(ink);doc.text('Rythmique',M,y+4);y+=7;
   const bw=Math.min(12,(W-2*M)/n);for(let i=0;i<n;i++){const bx=M+i*bw;doc.setDrawColor('#d1d1d6');doc.setLineWidth(.2);doc.roundedRect(bx+.5,y,bw-1,10,1.5,1.5);drawStroke(doc,sl[i],bx+bw/2,y+5,(PREF.arrow||{})[sl[i]]||(sl[i]==='U'?PAL.G:acc));doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(grey);doc.text(cs[i],bx+bw/2,y+14,{align:'center'})}
@@ -1153,7 +1188,7 @@ const b64u=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.
 const ub64u=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
 async function zpipe(u8,mode){const cs=mode==='c'?new CompressionStream('deflate-raw'):new DecompressionStream('deflate-raw');return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(cs)).arrayBuffer())}
 function sharePayload(list,img){const c={};list.forEach(s=>(s.chords||[]).forEach(n=>{if(MY.chords[n])c[n]=MY.chords[n]}));
-  return {v:1,from:'carnet-guitare',songs:list.map(s=>{const o={};['title','artist','capo','key','bpm','sig','diff','chords','strum','rhythmNote','lyrics','tab','notes','link'].forEach(k=>{if(s[k]!==undefined&&s[k]!=='')o[k]=s[k]});if(img&&s.tabImg)o.tabImg=s.tabImg;return o}),chords:c}}
+  return {v:1,from:'carnet-guitare',songs:list.map(s=>{const o={};['title','artist','capo','key','bpm','sig','diff','chords','cd','strum','rhythmNote','lyrics','tab','notes','link'].forEach(k=>{if(s[k]!==undefined&&s[k]!=='')o[k]=s[k]});if(img&&s.tabImg)o.tabImg=s.tabImg;return o}),chords:c}}
 async function packShare(list){const raw=new TextEncoder().encode(JSON.stringify(sharePayload(list,false)));
   if(window.CompressionStream)try{return 'z'+b64u(await zpipe(raw,'c'))}catch(e){}return 'j'+b64u(raw)}
 async function unpackShare(code){code=decodeURIComponent(String(code).trim());const m=/partage=([A-Za-z0-9_\-]+)/.exec(code);if(m)code=m[1];
